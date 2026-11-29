@@ -26,8 +26,10 @@ const OpenOnDesktop = () => {
                     <div className={styles.badge}>
                         <img src={iconDesktop} alt="" />
                     </div>
-                    <h1 className={styles.title}>Almost there!</h1>
-                    <p className={styles.body}>Copy this link and open it on your desktop</p>
+                    <div className={styles.text}>
+                        <h1 className={styles.title}>Almost there!</h1>
+                        <p className={styles.body}>Copy this link and open it on your desktop</p>
+                    </div>
                     <button type="button" className={styles.button} onClick={copyLink}>
                         {copy === 'copied' ? 'Link copied!' : 'Copy link'}
                     </button>

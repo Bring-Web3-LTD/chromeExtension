@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import NotFound from '../NotFound.tsx'
 import GeoBlock from '../../components/GeoBlock/GeoBlock.tsx'
+import OpenOnDesktop from '../../components/OpenOnDesktop/OpenOnDesktop.tsx'
 import { API_ENDPOINT, API_KEY, ONBOARDING_KEY, REDIRECT_HOSTS } from '../../config.ts'
 
 // `/go/<campaignId>?cid=<click id>`: the link a publisher gets for an extension (CAB)
@@ -12,7 +13,18 @@ import { API_ENDPOINT, API_KEY, ONBOARDING_KEY, REDIRECT_HOSTS } from '../../con
 //
 // An unknown, paused or non-extension campaign, or any failure, shows the 404. A
 // campaign whose platform is not live in the visitor's country shows the not-live screen.
+// Phones and tablets get the "open on desktop" screen instead of the store.
 const CAMPAIGN_ID_RE = /^[0-9A-Za-z]{5}$/
+
+// Phones and tablets can't install Chrome extensions.
+const isMobileDevice = () => {
+    const ua = navigator.userAgent
+    return /Mobi|Android|iPhone|iPad|iPod|Harmony/i.test(ua)
+        // iPadOS Safari reports a Mac user agent
+        || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+        // Chrome on large Android tablets defaults to a desktop Linux user agent
+        || (/Linux/.test(ua) && matchMedia('(pointer: coarse)').matches)
+}
 
 const storeUrl = (value: unknown) => {
     if (typeof value !== 'string') return null
@@ -45,6 +57,7 @@ const Go = () => {
     const clickId = new URLSearchParams(window.location.search).get('cid')
     const [failed, setFailed] = useState(!CAMPAIGN_ID_RE.test(campaignId))
     const [geoBlocked, setGeoBlocked] = useState(false)
+    const [openOnDesktop, setOpenOnDesktop] = useState(false)
 
     useEffect(() => {
         if (!CAMPAIGN_ID_RE.test(campaignId)) return
@@ -55,6 +68,11 @@ const Go = () => {
             .then((url) => {
                 if (!url) {
                     setGeoBlocked(true)
+                    return
+                }
+                // No store and no saved click: the link the visitor copies carries both to desktop
+                if (isMobileDevice()) {
+                    setOpenOnDesktop(true)
                     return
                 }
                 // No click id, no attribution: the visitor still gets to the store
@@ -77,7 +95,11 @@ const Go = () => {
 
     // The live region is there from the first render, so the 404 that replaces the
     // empty page after a failed resolve is announced to screen readers
-    return <div aria-live="polite">{failed ? <NotFound /> : geoBlocked ? <GeoBlock /> : null}</div>
+    return (
+        <div aria-live="polite">
+            {failed ? <NotFound /> : geoBlocked ? <GeoBlock /> : openOnDesktop ? <OpenOnDesktop /> : null}
+        </div>
+    )
 }
 
 export default Go

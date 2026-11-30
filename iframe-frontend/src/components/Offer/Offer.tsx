@@ -2,7 +2,6 @@ import styles from './styles.module.css'
 import { useCallback, useEffect, useState } from 'react'
 import { useAnalytics } from '../../hooks/useAnalytics'
 import OptOut from '../OptOut/OptOut'
-import activate from '../../api/activate'
 import CloseBtn from '../CloseBtn/CloseBtn'
 import SwitchBtn from '../SwitchBtn/SwitchBtn'
 import { sendMessage, ACTIONS } from '../../utils/sendMessage'
@@ -10,10 +9,9 @@ import splitWordMaxFive from '../../utils/splitWordMaxFive'
 import { useRouteLoaderData } from 'react-router-dom'
 import toCaseString from '../../utils/toCaseString'
 import { useWalletAddress } from '../../hooks/useWalletAddress'
-import { useActivationPayload } from '../../hooks/useActivationPayload'
+import { useActivate } from '../../hooks/useActivate'
+import { useDialogRoot } from '../../hooks/useDialogRoot'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ACTIVATE_QUIET_TIME } from '../../config'
-import parseTime from '../../utils/parseTime'
 import { Oval } from 'react-loader-spinner'
 import CollaborationLogos from '../CollaborationLogos/CollaborationLogos'
 import parseOfferText from '../../utils/parseOfferText'
@@ -38,23 +36,10 @@ interface Props {
 const Offer = ({ closeFn, onCollapse }: Props) => {
     const { sendAnalyticsEvent } = useAnalytics()
     const { walletAddress, setWalletAddress } = useWalletAddress()
-    const activationPayload = useActivationPayload()
     const {
         textMode,
-        flowId,
-        name,
-        userId,
-        platformName,
-        retailerId,
-        url,
-        cryptoSymbols,
         isTester,
-        version,
-        domain,
-        verifiedMatch,
-        followups,
         offerText,
-        isOfferBar,
         bringTou,
         platformType,
         surface
@@ -67,94 +52,15 @@ const Offer = ({ closeFn, onCollapse }: Props) => {
     const [isOpted, setIsOpted] = useState(false)
     const [isDemo, setIsDemo] = useState(false)
     const [status, setStatus] = useState<'idle' | 'waiting' | 'activating' | 'done'>('idle')
-    
+    const runActivation = useActivate(isDemo)
 
     const activateAction = useCallback(async () => {
         setStatus('activating')
-
-        const body: Parameters<typeof activate>[0] = {
-            walletAddress,
-            platformName,
-            retailerId,
-            url,
-            domain,
-            userId,
-            tokenSymbol: cryptoSymbols[0],
-            flowId,
-            isOfferBar,
-            activationPayload,
-            // SDK version — lets the server decide whether to return an enriched iframeUrl
-            version,
-        }
-
-        if (isTester && isDemo) body.isDemo = true
-
-        const { status, url: redirectUrl, iframeUrl, token } = await activate(body)
+        if (!(await runActivation())) setStatus('idle')
+    }, [runActivation])
 
 
-        if (status !== 200) {
-            setStatus('idle')
-            return
-        }
-
-        sendMessage({
-            action: ACTIONS.ACTIVATE,
-            url,
-            domain: verifiedMatch?.match || domain,
-            isRegex: verifiedMatch?.isRegex || false,
-            time: parseTime(ACTIVATE_QUIET_TIME, version),
-            redirectUrl,
-            iframeUrl,
-            token,
-            flowId,
-            platformName,
-            quietDomainType: 'kds',
-            followups
-        })
-
-        sendAnalyticsEvent('retailer_shop', {
-            category: 'user_action',
-            action: 'click',
-            details: name
-        })
-
-    }, [activationPayload, cryptoSymbols, domain, verifiedMatch, flowId, isDemo, isTester, name, platformName, retailerId, sendAnalyticsEvent, url, userId, version, walletAddress])
-
-
-    // The popup is a dialog, but this component returns a fragment - there is no single
-    // element to mark. #root already wraps the whole iframe, so use it rather than adding a
-    // wrapper, which would put a new box in the layout the popup sizes against.
-    // Deliberately no aria-modal: the merchant page behind us stays reachable.
-    useEffect(() => {
-        const root = document.getElementById('root')
-        if (!root) return
-
-        root.setAttribute('role', 'dialog')
-
-        return () => {
-            root.removeAttribute('role')
-            root.removeAttribute('aria-label')
-            root.removeAttribute('aria-labelledby')
-        }
-    }, [])
-
-    // The dialog's name follows the panel on screen. Only the main view has a heading to
-    // point at - it is unmounted while a sub-panel is open, which would leave
-    // aria-labelledby dangling and the dialog nameless - so those name themselves.
-    useEffect(() => {
-        const root = document.getElementById('root')
-        if (!root) return
-
-        const label = showTerms ? 'Deal terms' : optOutOpen ? 'Turn off cashback offers' : null
-
-        if (label) {
-            root.setAttribute('aria-label', label)
-            root.removeAttribute('aria-labelledby')
-        } else {
-            root.setAttribute('aria-labelledby', 'offer-details-text')
-            root.removeAttribute('aria-label')
-        }
-    }, [showTerms, optOutOpen])
+    useDialogRoot('offer-details-text', showTerms ? 'Deal terms' : optOutOpen ? 'Turn off cashback offers' : null)
 
     useEffect(() => {
         if (status === 'done') return

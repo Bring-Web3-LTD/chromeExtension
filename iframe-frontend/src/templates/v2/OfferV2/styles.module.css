@@ -1,0 +1,526 @@
+/* The v2 popup: one fixed-size card (342 x 428, set on the iframe) for every state.
+   The colors are this design's own, so they live here and not in the platform theme. */
+.popup {
+    --v2-bg: #13172f;
+    --v2-border: #404a8d;
+    --v2-card-bg: rgba(17, 19, 41, .85);
+    --v2-field-bg: #242838;
+    --v2-accent: #ffc800;
+    --v2-on-accent: #000000;
+    --v2-text: #ffffff;
+    --v2-muted: #aeb0bb;
+    --v2-legal: #c8cad2;
+    --v2-radio: #e1e6f5;
+
+    position: relative;
+    box-sizing: border-box;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--v2-bg);
+    border-radius: 12px;
+    color: var(--v2-text);
+}
+
+/* The card's outline, drawn over the content so it takes no room from the 342px layout */
+.popup::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--v2-border);
+    border-radius: 12px;
+    pointer-events: none;
+}
+
+.popup button {
+    font-family: inherit;
+}
+
+.popup :focus-visible {
+    outline: 2px solid var(--v2-text);
+    outline-offset: 2px;
+}
+
+.view {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---------- header ---------- */
+
+.header {
+    flex: none;
+    box-sizing: border-box;
+    height: 60px;
+    padding: 16px;
+    display: flex;
+    align-items: flex-end;
+}
+
+/* The shared close button is already absolute at right 16px: only its row differs here */
+.popup > .close {
+    top: 18px;
+}
+
+.back {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--v2-muted);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.back_icon {
+    width: 24px;
+    height: 24px;
+    background: currentColor;
+    -webkit-mask-size: 14px;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-size: 14px;
+    mask-repeat: no-repeat;
+    mask-position: center;
+}
+
+/* ---------- content ---------- */
+
+.content {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 0 16px;
+}
+
+/* Sub-panels: the content takes the room and the footer (if any) keeps its own height */
+.content_fill {
+    flex: 1;
+    min-height: 0;
+}
+
+.content_terms {
+    padding-bottom: 16px;
+}
+
+.hero {
+    position: relative;
+    box-sizing: border-box;
+    height: 120px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 12px;
+    /* Shows when the asset has no cover image */
+    background: var(--v2-card-bg);
+}
+
+.cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.headline {
+    /* Highlight markers in the offer text keep the headline's own color */
+    --details-amount-f-c: currentColor;
+
+    position: relative;
+    width: 278px;
+    max-width: 100%;
+    margin: 0;
+    color: var(--v2-accent);
+    /* The size is set by Headline (largest that fits); this is its starting point */
+    font-size: 28px;
+    line-height: 32px;
+    font-weight: 700;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+    /* Text that does not fit two lines at the smallest size is cut */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+/* Raised without growing the line */
+.ordinal {
+    font-size: .6em;
+    line-height: 0;
+    vertical-align: baseline;
+    position: relative;
+    top: -.6em;
+}
+
+.info {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 16px;
+    background: var(--v2-card-bg);
+    border: 1px solid var(--v2-border);
+    border-radius: 12px;
+}
+
+.logos {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.logo {
+    flex: none;
+    width: 31px;
+    height: 31px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* The platform's mark sits inside the disc with room around it */
+.logo_mark img {
+    width: auto;
+    height: 22px;
+}
+
+.logo_initials {
+    color: #000000;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.plus {
+    color: var(--v2-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 16px;
+}
+
+.asset {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.asset_label {
+    padding-left: 6px;
+    color: var(--v2-muted);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 12px;
+    letter-spacing: .5px;
+    text-transform: capitalize;
+}
+
+.asset_field {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--v2-field-bg);
+    border-radius: 7px;
+}
+
+.asset_name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 16px;
+}
+
+.asset_ticker {
+    flex: none;
+    color: var(--v2-muted);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 12px;
+}
+
+/* ---------- footer ---------- */
+
+.footer {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+}
+
+.footer_fixed {
+    flex: none;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.primary_btn {
+    flex: none;
+    width: 100%;
+    height: 40px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 40px;
+    background: var(--v2-accent);
+    color: var(--v2-on-accent);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 24px;
+    cursor: pointer;
+}
+
+.secondary_btns {
+    display: flex;
+    gap: 8px;
+}
+
+.secondary_btn {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--v2-border);
+    border-radius: 40px;
+    background: var(--v2-card-bg);
+    color: var(--v2-muted);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 22px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.primary_btn:disabled,
+.secondary_btn:disabled {
+    cursor: default;
+}
+
+.legal {
+    color: var(--v2-legal);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 14px;
+    text-align: center;
+}
+
+.link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ---------- turn off ---------- */
+
+.turn_off_card {
+    box-sizing: border-box;
+    min-height: 268px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    padding: 16px 16px 20px;
+    background: var(--v2-card-bg);
+    border: 1px solid var(--v2-border);
+    border-radius: 8px;
+}
+
+.turn_off_text {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+}
+
+.turn_off_title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 28px;
+}
+
+.turn_off_description {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 22px;
+}
+
+.questions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.radio_group {
+    margin: 0;
+    padding: 0;
+    border: none;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+/* A legend is not a flex item of its fieldset, so it carries the gap to the options itself */
+.radio_title {
+    padding: 0;
+    margin: 0 auto 12px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 24px;
+    text-align: center;
+}
+
+.radios {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.radio_option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 22px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.radio_option:has(.radio:checked) {
+    font-weight: 500;
+}
+
+.radio {
+    appearance: none;
+    flex: none;
+    position: relative;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 2px solid var(--v2-radio);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+.radio:checked {
+    border-color: var(--v2-accent);
+}
+
+.radio:checked::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: var(--v2-accent);
+}
+
+/* ---------- deal terms ---------- */
+
+.terms_card {
+    flex: 1;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 16px 4px 16px 16px;
+    overflow-y: scroll;
+    border: 1px solid var(--v2-border);
+    border-radius: 8px;
+}
+
+.terms_card::-webkit-scrollbar {
+    width: 11px;
+}
+
+.terms_card::-webkit-scrollbar-thumb {
+    /* A 3px thumb inside an 11px track, so it sits 4px from the card's edge */
+    border: 4px solid transparent;
+    border-radius: 6px;
+    background: var(--v2-border);
+    background-clip: content-box;
+}
+
+.markdown {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 22px;
+    overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+    margin-top: 0;
+}
+
+.markdown > :last-child {
+    margin-bottom: 0;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+    margin: 16px 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 22px;
+}
+
+.markdown strong {
+    font-weight: 700;
+}
+
+.markdown ul,
+.markdown ol {
+    padding-left: 20px;
+}
+
+.markdown a {
+    color: inherit;
+    text-decoration: underline;
+}

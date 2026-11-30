@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouteLoaderData } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import Offer from '../Offer/Offer'
+import OfferV2 from '../../templates/v2/OfferV2/OfferV2'
+import { useIsPopupV2 } from '../../hooks/useVariant'
 import { sendMessage, ACTIONS } from '../../utils/sendMessage'
-import { getIframeStyle, slideInAnimation } from '../../utils/iframeStyles'
+import { getIframeStyle, prefersReducedMotion, slideInAnimation } from '../../utils/iframeStyles'
 import { widgetStorageKey, wasWidgetExpanded } from '../../utils/widgetSession'
 import { useAnalytics } from '../../hooks/useAnalytics'
 import { focusSurface } from '../../hooks/useFocusPanel'
@@ -31,6 +33,8 @@ const Widget = ({ closeFn }: Props) => {
         iframeStyle: themeIframeStyle,
         zIndex,
     } = useRouteLoaderData('root') as LoaderData
+    // The expanded widget is the user's popup design, at that design's size
+    const isPopupV2 = useIsPopupV2()
 
     // No need to also key by retailer: the browser already stores this iframe's data
     // per top-level site (and per tab).
@@ -61,7 +65,7 @@ const Widget = ({ closeFn }: Props) => {
 
     // Size the host iframe for the current surface.
     useEffect(() => {
-        const page = popupSized ? 'widgetExpanded' : 'widget'
+        const page = !popupSized ? 'widget' : isPopupV2 ? 'widgetExpandedV2' : 'widgetExpanded'
         const style = getIframeStyle(page, platformName, version, themeIframeStyle, zIndex)
         // The popup drop-shadow (theme `popupShadow` → iframe `boxShadow`) is shown ONLY
         // when fully expanded. During the grow/shrink the iframe is already full AB size,
@@ -79,10 +83,10 @@ const Widget = ({ closeFn }: Props) => {
         // Navigations that mount straight into the expanded AB get the regular popup
         // slide-in (widgetExpanded disables it only because framer animates the
         // interactive badge-to-AB expand, which doesn't run here).
-        if (mode === 'expanded' && mountedExpanded.current) target.animation = slideInAnimation
+        if (mode === 'expanded' && mountedExpanded.current) target.animation = prefersReducedMotion() ? 'none' : slideInAnimation
         else if (mode !== 'expanded') mountedExpanded.current = false
         sendMessage({ action: ACTIONS.OPEN, style })
-    }, [mode, popupSized, platformName, version, themeIframeStyle, zIndex])
+    }, [mode, popupSized, isPopupV2, platformName, version, themeIframeStyle, zIndex])
 
     // The iframe body defaults to the opaque popup background. Keep it opaque ONLY while
     // fully expanded - during the expand/collapse animations the body is transparent and the
@@ -178,7 +182,7 @@ const Widget = ({ closeFn }: Props) => {
                     {/* To make X/Close collapse back to the badge instead of sending the
                         standard CLOSE (quietDomains), pass onCollapse={collapse} here and
                         remove the `void collapse` above. */}
-                    <Offer closeFn={closeFn} />
+                    {isPopupV2 ? <OfferV2 closeFn={closeFn} /> : <Offer closeFn={closeFn} />}
                 </motion.div>
             )}
             {showBadge && (

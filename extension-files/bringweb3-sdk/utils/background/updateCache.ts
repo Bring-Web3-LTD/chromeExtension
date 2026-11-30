@@ -4,14 +4,18 @@ import safeStringify from "./safeStringify"
 import { fetchWhitelist } from "../api/fetchWhitelist"
 import { ApiEndpoint } from "../apiEndpoint"
 import { isMsRangeExpired } from "./timestampRange"
+import { logger } from "../logger"
+
+const MISSING_ALLOWLIST_TRIGGER = `no origin allowlist in cache`
 
 let pending: Promise<any> | null = null;
 
 export const updateCache = async () => {
-    const [relevantDomainsCheck, relevantDomainsList, whitelistRaw] = await Promise.all([
+    const [relevantDomainsCheck, relevantDomainsList, whitelistRaw, storedOriginAllowlist] = await Promise.all([
         storage.get('relevantDomainsCheck'),
         storage.get('relevantDomains'),
-        storage.get('redirectsWhitelist')
+        storage.get('redirectsWhitelist'),
+        storage.get('originAllowlist')
     ])
     let whitelist = whitelistRaw
     const whitelistEndpoint = ApiEndpoint.getInstance().getWhitelistEndpoint()
@@ -38,6 +42,12 @@ export const updateCache = async () => {
         trigger = `missing whitelist data`
     } else if (isMsRangeExpired(relevantDomainsCheck as [number, number], now)) {
         trigger = `cache expired - range is expired__range: ${safeStringify(relevantDomainsCheck)}, now: ${now}`
+    } else if (!Array.isArray(storedOriginAllowlist)) {
+        // The domains cache can be fresh while this key was never written: it was left by
+        // an older kit, before the allowlist existed. Without a fetch the portal iframe
+        // gets no listener until that cache expires. A successful fetch always writes the
+        // key (even as []), so this stops firing after it.
+        trigger = MISSING_ALLOWLIST_TRIGGER
     }
 
     if (!trigger) {
@@ -46,9 +56,16 @@ export const updateCache = async () => {
 
     if (pending) return pending;
 
+    // Only the allowlist is missing: the domains cache itself is good, so a failed or
+    // malformed fetch must not cost the user the popups it still serves.
+    const domainsCacheIsGood = trigger === MISSING_ALLOWLIST_TRIGGER
+
     return pending = (async () => {
         try {
             const res = await fetchDomains(trigger, 30000);
+            if (domainsCacheIsGood && !Array.isArray(res?.relevantDomains)) {
+                throw new Error('invalid /domains response')
+            }
             const { nextUpdateTimestamp, relevantDomains, flags, types, quietDomainsMaxLength, standDownOffset, originAllowlist } = res // nextUpdateTimestamp is the delta in milliseconds until the next update
 
             whitelist = await fetchWhitelist(30000)
@@ -81,6 +98,10 @@ export const updateCache = async () => {
             await Promise.all(storageUpdates)
 
             return await storage.get('relevantDomains')
+        } catch (error) {
+            if (!domainsCacheIsGood) throw error
+            logger.warn('origin allowlist fetch failed - keeping the cached domains', { error })
+            return relevantDomainsList
         } finally {
             pending = null;
         }

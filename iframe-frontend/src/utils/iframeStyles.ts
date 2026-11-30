@@ -8,10 +8,14 @@ interface KeyFrames {
     [key: string]: string
 }
 
-export type IframePage = 'popup' | 'offerbar' | 'offerbarFramed' | 'notification' | 'widget' | 'widgetExpanded'
+export type IframePage = 'popup' | 'popupV2' | 'offerbar' | 'offerbarFramed' | 'notification' | 'widget' | 'widgetExpanded' | 'widgetExpandedV2'
 
 // The standard entrance animation used by popup-like surfaces (keyframes in `keyFrames` below).
 export const slideInAnimation = 'slideIn .3s ease-in-out'
+
+/** Whether the user's system asks for reduced motion: the host iframe then skips its entrance animation. */
+export const prefersReducedMotion = (): boolean =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 const iframeStyle: Styles = {
     default: {
@@ -40,6 +44,20 @@ const iframeStyle: Styles = {
             width: '360px',
             height: `600px`,
             borderRadius: '0px',
+            display: 'block',
+            top: '10px'
+        }
+    }
+}
+
+// The v2 popup design: one fixed size for every state (offer, turn off, deal terms, failed).
+const iframeV2Style: Styles = {
+    default: {
+        iframe: {
+            animation: slideInAnimation,
+            width: '342px',
+            height: `428px`,
+            borderRadius: '12px',
             display: 'block',
             top: '10px'
         }
@@ -125,12 +143,14 @@ const applyIframeOverrides = (styles: Styles, overrides: Record<string, string>)
 // stays visible through the expand/collapse animations) never shifts when the iframe
 // resizes. The AB card's own top-right corner sits at the badge, so it grows from /
 // shrinks into it.
-const widgetExpandedStyle: Styles = applyIframeOverrides(iframeStyle, {
+const widgetExpandedOverrides = {
     top: '121px',
     right: '7px',
     animation: 'none',
     clipPath: 'none',
-})
+}
+const widgetExpandedStyle: Styles = applyIframeOverrides(iframeStyle, widgetExpandedOverrides)
+const widgetExpandedV2Style: Styles = applyIframeOverrides(iframeV2Style, widgetExpandedOverrides)
 
 const notificationIframeStyle: Styles = {
     default: {
@@ -183,11 +203,13 @@ export const keyFrames: KeyFrames[] =
 
 const styleMap: Record<IframePage, Styles> = {
     popup: iframeStyle,
+    popupV2: iframeV2Style,
     offerbar: offerbarStyle,
     offerbarFramed: offerbarFramedStyle,
     notification: notificationIframeStyle,
     widget: widgetStyle,
     widgetExpanded: widgetExpandedStyle,
+    widgetExpandedV2: widgetExpandedV2Style,
 }
 
 /**
@@ -213,9 +235,9 @@ export const getIframeStyle = (
     // Always spread into a fresh object: callers mutate the result (e.g. Widget strips
     // boxShadow / restores the slide-in per mode), which must never leak back into the
     // shared style-map singletons above.
-    if (isLegacy) {
-        return { ...baseIframeStyle.iframe, ...iframeStyleOverrides }
-    }
+    const iframe: Record<string, string> = { ...baseIframeStyle.iframe, ...iframeStyleOverrides }
+    // The surface appears in place for a user who asked their system for less motion
+    if (iframe.animation && prefersReducedMotion()) iframe.animation = 'none'
 
-    return { iframe: { ...baseIframeStyle.iframe, ...iframeStyleOverrides } }
+    return isLegacy ? iframe : { iframe }
 }

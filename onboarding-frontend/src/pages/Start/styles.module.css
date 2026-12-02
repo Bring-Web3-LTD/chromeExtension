@@ -25,7 +25,7 @@
 .scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to right, rgba(7, 9, 28, 0.73), rgba(11, 12, 34, 0.64) 52%, rgba(11, 12, 34, 0.38));
+    background: linear-gradient(to right, rgba(7, 9, 28, 0.87), rgba(11, 12, 34, 0.77) 52%, rgba(11, 12, 34, 0.45));
 }
 
 /* The SVG carries its blur, so it overhangs the 470px circle by 100px on each side */
@@ -177,14 +177,30 @@
     justify-content: center;
     gap: 19.9px 17.286px;
     width: 684px;
-    margin: 0 0 51px;
+    margin: 0 0 41px;
     padding: 2.46px 0;
     list-style: none;
 }
 
-.terms {
-    margin: 22px 0 0;
+/* The terms and the country of residence, on one line */
+.legal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 34px;
+    margin: 36px 0 0;
+    color: #c8cad2;
     font-size: 13px;
+    white-space: nowrap;
+}
+
+.terms {
+    margin: 0;
+}
+
+.terms a {
+    font-weight: 600;
 }
 
 .terms a,

@@ -1,0 +1,164 @@
+.declaration {
+    white-space: nowrap;
+}
+
+/* The dropdown is placed against this box, so it follows the country name */
+.anchor {
+    position: relative;
+    display: inline-block;
+}
+
+/* Looks like a link in the sentence. The padding makes the target 24px high. */
+.country {
+    min-width: 24px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.country:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+/* Opens above the country name, centered on it, over the brands */
+.dialog {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    z-index: 1;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 300px;
+    height: 380px;
+    padding: 12px;
+    border: 1px solid #404a8d;
+    border-radius: 12px;
+    background: #13172f;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    text-align: left;
+    white-space: normal;
+}
+
+/* Focused only by a click on its own text: nothing to show */
+.dialog:focus {
+    outline: none;
+}
+
+.text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.description {
+    margin: 0;
+    color: #aeb0bb;
+    font-size: 13px;
+}
+
+/* The border is lighter than the design's: a field's edge needs 3:1 against the dropdown */
+.search {
+    flex-shrink: 0;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #666673;
+    border-radius: 8px;
+    background: none;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.search::placeholder {
+    color: #9999a6;
+    opacity: 1;
+}
+
+.search:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -1px;
+}
+
+.list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: #404a8d transparent;
+}
+
+/* The class sets display, which would otherwise win over the hidden attribute */
+.list[hidden] {
+    display: none;
+}
+
+.option {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.option:hover {
+    background: #1a1e3e;
+}
+
+/* The keyboard's highlight: focus itself stays in the search field */
+.option[aria-selected='true'] {
+    background: #1a1e3e;
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+}
+
+/* The gray shows until the flag has loaded */
+.flag {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #666673;
+}
+
+.name {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Marks the country the line shows now */
+.check {
+    flex-shrink: 0;
+}
+
+.empty {
+    margin: 0;
+    padding: 8px 10px;
+    color: #aeb0bb;
+    font-size: 14px;
+}

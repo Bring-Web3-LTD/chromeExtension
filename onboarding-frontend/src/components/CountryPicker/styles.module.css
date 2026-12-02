@@ -8,9 +8,10 @@
     display: inline-block;
 }
 
-/* Looks like a link in the sentence. The padding makes the target 24px high. */
+/* Looks like a link in the sentence. The padding and the minimum make the target 24px high. */
 .country {
     min-width: 24px;
+    min-height: 24px;
     padding: 4px 0;
     border: none;
     background: none;
@@ -93,6 +94,31 @@
 .search:focus-visible {
     outline: 2px solid #fff;
     outline-offset: -1px;
+}
+
+.saving,
+.error {
+    flex-shrink: 0;
+    margin: 0;
+    font-size: 13px;
+}
+
+/* Appears only when the extension is slow to answer: a quick answer closes the dropdown before it shows */
+.saving {
+    color: #aeb0bb;
+    opacity: 0;
+    animation: reveal 0s 0.4s forwards;
+}
+
+@keyframes reveal {
+    to {
+        opacity: 1;
+    }
+}
+
+/* Light red: 8:1 against the dropdown */
+.error {
+    color: #ff9a9a;
 }
 
 .list {

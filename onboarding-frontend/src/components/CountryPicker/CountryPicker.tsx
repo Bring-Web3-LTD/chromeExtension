@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { countryLineName, countryName } from '../../utils/countries.ts'
+import { PickCountry } from '../../hooks/useCountryOfResidence.ts'
 import { useCountryPicker } from './useCountryPicker.ts'
 import CountryDialog from './CountryDialog.tsx'
 import styles from './styles.module.css'
@@ -7,19 +8,14 @@ import styles from './styles.module.css'
 interface Props {
     // Alpha-2 code the extension stores. None yet: the line asks to select one.
     country?: string
-    onPick: (code: string) => void
+    onPick: PickCountry
 }
 
 const CountryPicker = ({ country, onPick }: Props) => {
-    const { open, toggle, close, anchorRef, buttonRef } = useCountryPicker()
+    const { open, status, toggle, close, pick, anchorRef, buttonRef } = useCountryPicker(onPick)
     const dialogId = useId()
     const fullName = country && countryName(country)
     const label = country ? countryLineName(country) : 'Select country'
-
-    const pick = (code: string) => {
-        close()
-        onPick(code)
-    }
 
     return (
         <div className={styles.declaration}>
@@ -39,7 +35,7 @@ const CountryPicker = ({ country, onPick }: Props) => {
                     {/* A long name shows as its code: the full name is still read out */}
                     {fullName && fullName !== label && <span className="sr-only"> ({fullName})</span>}
                 </button>
-                {open && <CountryDialog id={dialogId} country={country} onPick={pick} onClose={close} />}
+                {open && <CountryDialog id={dialogId} country={country} status={status} onPick={pick} onClose={close} />}
             </div>
             {country ? ' is my country of residence' : ' of residence'}
         </div>

@@ -12,8 +12,10 @@ vi.mock('../utils/logger', () => ({ logger: { info: vi.fn(), debug: vi.fn(), war
 vi.mock('../utils/storage/storage', () => ({
     default: {
         get: vi.fn(async (key: string) => key in state.cache ? state.cache[key] : state.store[key]),
-        set: vi.fn(async (key: string, value: unknown) => {
-            state.cache[key] = value
+        set: vi.fn(async (key: string, value: unknown, useCache = true) => {
+            if (useCache) state.cache[key] = value
+            // The write takes a tick: a reader in between must not see the new value
+            await Promise.resolve()
             if (state.failWrites) throw new Error('quota exceeded')
             state.store[key] = value
         }),
@@ -31,6 +33,18 @@ beforeEach(() => {
     state.cache = {}
     state.failWrites = false
     state.events = []
+})
+
+describe('a pending write', () => {
+    it('is not visible to a reader until it is persisted', async () => {
+        await initCountryOfResidence('US')
+        state.failWrites = true
+        const change = changeCountryOfResidence('IL')
+        // Read while the write is in flight: still the persisted country
+        expect(await getCountryOfResidence()).toBe('US')
+        await expect(change).rejects.toThrow('quota exceeded')
+        expect(await getCountryOfResidence()).toBe('US')
+    })
 })
 
 describe('a failed write', () => {

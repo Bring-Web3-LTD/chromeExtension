@@ -23,15 +23,15 @@ const inTurn = <T>(task: () => Promise<T>): Promise<T> => {
     return run
 }
 
-// storage.set caches the value before it is persisted. A failed write must not leave it
-// cached: requests would send a country that is gone after the next worker restart, and a
-// retry would see it as already stored and skip the write.
+// storage.set normally caches the value before it is persisted, so a reader (a GET from our
+// pages, apiRequest) could pick up a country whose write is still pending and then fails.
+// Written without the cache, and the cached copy is dropped once the write settles either
+// way: readers only ever load what storage really holds.
 const persist = async (country: string): Promise<void> => {
     try {
-        await storage.set(KEY, country)
-    } catch (error) {
+        await storage.set(KEY, country, false)
+    } finally {
         storage.invalidateCache(KEY)
-        throw error
     }
 }
 

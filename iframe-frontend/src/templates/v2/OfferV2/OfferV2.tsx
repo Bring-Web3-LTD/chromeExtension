@@ -22,6 +22,7 @@ import CountryPicker, { type PickStatus } from './CountryPicker'
 
 const HEADLINE_ID = 'offer-v2-headline'
 const FAILED_HEADLINE = 'Failed to activate this deal, Sorry'
+const UNAVAILABLE_HEADLINE = 'Cashback is not available in your country'
 
 type View = 'offer' | 'turnOff' | 'terms' | 'country'
 type Status = 'idle' | 'activating' | 'failed'
@@ -94,7 +95,9 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
     // Rewards platforms: the country line, and the asset of a country picked in the popup.
     // Shown only when the server sent the choices and a country the picker lists.
     const [country, setCountry] = useState(isListedCountry(countryOfResidence) ? countryOfResidence : undefined)
-    const [pickedAsset, setPickedAsset] = useState<AssetChoice>()
+    // undefined: no pick yet, the offer's own asset. null: the picked country has no asset
+    // (the platform is not live there), so there is nothing to activate.
+    const [pickedAsset, setPickedAsset] = useState<AssetChoice | null>()
     const [pickStatus, setPickStatus] = useState<PickStatus>('idle')
     const [countryAnnouncement, setCountryAnnouncement] = useState('')
     const hasCountryLine = !!assetChoices?.length && !!country
@@ -104,7 +107,8 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
 
     const symbol = pickedAsset?.symbol ?? cryptoSymbols[0]
     const assetName = pickedAsset ? pickedAsset.displayName ?? pickedAsset.symbol : tokenLabel({ cryptoSymbols, cryptoTokens })
-    const headline = pickedAsset?.offerText ?? offerText
+    const unavailable = pickedAsset === null
+    const headline = unavailable ? UNAVAILABLE_HEADLINE : pickedAsset?.offerText ?? offerText
     const busy = status === 'activating'
 
     useDialogRoot(HEADLINE_ID, PANEL_LABELS[view])
@@ -121,8 +125,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
             // The line and the offer follow what the extension stored, not what was clicked
             setCountry(stored)
             setPickedCountry(stored)
-            // A country with no asset (the platform is not live there) keeps the offer's asset
-            setPickedAsset(assetForCountry(assetChoices, campaignSymbol, stored))
+            setPickedAsset(assetForCountry(assetChoices, campaignSymbol, stored) ?? null)
             setPickStatus('idle')
             setCountryAnnouncement(`Country of residence set to ${countryName(stored)}`)
             setView('offer')
@@ -253,7 +256,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                                         id="activate-btn"
                                         className={styles.primary_btn}
                                         onClick={activateAction}
-                                        disabled={busy}
+                                        disabled={busy || unavailable}
                                         aria-busy={busy}
                                         aria-label={status === 'failed' ? 'Activate again' : 'Activate'}
                                     >
@@ -310,8 +313,8 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                                                     type="button"
                                                     id="offer-v2-country-btn"
                                                     className={styles.link}
-                                                    // The line may show the 3-letter code: the button says the full name
-                                                    aria-label={`${countryName(country)}, change country of residence`}
+                                                    // Starts with what the line shows (it may be the 3-letter code), then the full name
+                                                    aria-label={`${countryLineName(country) === countryName(country) ? countryName(country) : `${countryLineName(country)}, ${countryName(country)}`}, change country of residence`}
                                                     disabled={busy}
                                                     onClick={() => openPanel('country')}
                                                 >{countryLineName(country)}</button> is my country of residence

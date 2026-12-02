@@ -519,7 +519,8 @@
     width: 100%;
     height: 40px;
     padding: 0 12px;
-    border: 1px solid #404059;
+    /* Lighter than the design's #404059, which has 1.8:1 against the popup: this has 4:1 */
+    border: 1px solid #76768b;
     border-radius: 8px;
     background: none;
     color: var(--v2-text);

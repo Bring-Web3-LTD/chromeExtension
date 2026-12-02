@@ -52,6 +52,9 @@ const activate = async (body: ActivateProps): Promise<ActivateResponse> => {
     }).then(res => isFast ? undefined : res.json())
 
     if (body.activationPayload) {
+        // The precomputed payload is used without waiting for the request, so nobody
+        // awaits it: a network error must not surface as an unhandled rejection.
+        runActivate.catch(error => console.error('Activation request failed:', error))
         return body.activationPayload
     }
    

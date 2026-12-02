@@ -334,11 +334,34 @@
 }
 
 .legal {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     color: var(--v2-legal);
     font-size: 11px;
     font-weight: 400;
     line-height: 14px;
     text-align: center;
+}
+
+/* "I declare [Country] is my country of residence", under the terms line */
+.country_line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    line-height: 13px;
+}
+
+.country_line_flag {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+
+.link:disabled {
+    cursor: default;
 }
 
 .link {
@@ -460,6 +483,147 @@
     inset: 2px;
     border-radius: 50%;
     background: var(--v2-accent);
+}
+
+/* ---------- country of residence ---------- */
+
+.country_panel {
+    gap: 16px;
+    padding-bottom: 16px;
+}
+
+.country_text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.country_title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 24px;
+}
+
+.country_description {
+    margin: 0;
+    color: var(--v2-muted);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 16px;
+}
+
+.country_search {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #404059;
+    border-radius: 8px;
+    background: none;
+    color: var(--v2-text);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.country_search::placeholder {
+    color: #9999a6;
+    opacity: 1;
+}
+
+.popup .country_search:focus-visible {
+    outline-offset: -1px;
+}
+
+.country_saving,
+.country_error {
+    flex: none;
+    margin: 0;
+    font-size: 13px;
+    line-height: 16px;
+}
+
+/* Appears only when the extension is slow to answer: a quick answer leaves before it shows */
+.country_saving {
+    color: var(--v2-muted);
+    opacity: 0;
+    animation: country-reveal 0s .4s forwards;
+}
+
+@keyframes country-reveal {
+    to {
+        opacity: 1;
+    }
+}
+
+/* Light red: 8:1 against the popup */
+.country_error {
+    color: #ff9a9a;
+}
+
+.country_list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--v2-border) transparent;
+}
+
+.country_list[hidden] {
+    display: none;
+}
+
+.country_option {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 17px;
+    cursor: pointer;
+}
+
+.country_option:hover {
+    background: #1a1e3e;
+}
+
+/* The keyboard's highlight: focus itself stays in the search field */
+.country_option[aria-selected='true'] {
+    background: #1a1e3e;
+    outline: 2px solid var(--v2-text);
+    outline-offset: -2px;
+}
+
+/* The gray shows until the flag has loaded */
+.country_flag {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #666673;
+}
+
+.country_name {
+    flex: 1;
+    min-width: 0;
+}
+
+.country_empty {
+    margin: 0;
+    padding: 8px 10px;
+    color: var(--v2-muted);
+    font-size: 14px;
 }
 
 /* ---------- deal terms ---------- */

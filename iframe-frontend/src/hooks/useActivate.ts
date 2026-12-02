@@ -13,6 +13,10 @@ import { declarationCountry } from '../utils/activationCountry'
  * The popup's activation: calls /activate, then hands the redirect to the extension.
  * Resolves to whether the activation went through, so each popup design decides what a
  * failure looks like. A network error rejects.
+ *
+ * `tokenSymbol`: the asset the popup shows, when the user picked a country that gets another
+ * asset than the offer's. The precomputed payload pays in the offer's asset, so it is dropped
+ * then and the server builds the activation for the asset shown.
  */
 export const useActivate = (isDemo = false) => {
     const { sendAnalyticsEvent } = useAnalytics()
@@ -34,7 +38,7 @@ export const useActivate = (isDemo = false) => {
         isOfferBar,
     } = useRouteLoaderData('root') as LoaderData
 
-    return useCallback(async (): Promise<boolean> => {
+    return useCallback(async (tokenSymbol: string = cryptoSymbols[0]): Promise<boolean> => {
         const body: Parameters<typeof activate>[0] = {
             walletAddress,
             platformName,
@@ -42,10 +46,10 @@ export const useActivate = (isDemo = false) => {
             url,
             domain,
             userId,
-            tokenSymbol: cryptoSymbols[0],
+            tokenSymbol,
             flowId,
             isOfferBar,
-            activationPayload,
+            activationPayload: tokenSymbol === cryptoSymbols[0] ? activationPayload : null,
             // SDK version — lets the server decide whether to return an enriched iframeUrl
             version,
         }

@@ -5,6 +5,7 @@ import { contentScriptCleanup } from "./cleanupManager"
 import { getInjectedIframeOrigin } from "./injectIFrame"
 import { isAllowedOrigin } from "../originAllowlist"
 import { logger } from "../logger"
+import { relayCountryOfResidence } from "./countryOfResidence"
 
 interface Props {
     event: BringEvent
@@ -25,6 +26,8 @@ const ACTIONS = {
     ERASE_NOTIFICATION: 'ERASE_NOTIFICATION',
     OPEN_CASHBACK_PAGE: 'OPEN_CASHBACK_PAGE',
     STOP_REMINDERS: 'STOP_REMINDERS',
+    // The popup's country picker: stores the pick and answers the popup with it
+    SET_COUNTRY_OF_RESIDENCE: 'SET_COUNTRY_OF_RESIDENCE',
     // Host page -> iframe only.
     FOCUS_SURFACE: 'FOCUS_SURFACE'
 }
@@ -130,6 +133,18 @@ const handleIframeMessages = ({ event, iframeEl, promptLogin, originAllowlist, o
                 ...(isOwnPopup(event, iframeEl) && { countryOfResidence: event.data.countryOfResidence })
             })
             break;
+        case ACTIONS.SET_COUNTRY_OF_RESIDENCE: {
+            // The user picked a country in the popup. Only the popup this extension injected:
+            // the country decides the asset the user earns in.
+            if (!isOwnPopup(event, iframeEl)) {
+                logger.warn(`[popup-msg] Ignored — country pick from a frame we did not inject`, { origin: event.origin })
+                break
+            }
+            // isOwnPopup checked both: the window is our iframe's, the origin the one we injected
+            const popupWindow = iframeEl!.contentWindow!
+            relayCountryOfResidence(event.data, 'popup', answer => popupWindow.postMessage(answer, event.origin))
+            break;
+        }
         case ACTIONS.OPT_OUT:
             // domain/key aren't used by the opt-out itself — they're forwarded so the
             // background can log which retailer the user was on and which preset they picked.

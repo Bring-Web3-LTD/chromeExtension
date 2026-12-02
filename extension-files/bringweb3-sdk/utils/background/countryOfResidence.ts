@@ -23,6 +23,18 @@ const inTurn = <T>(task: () => Promise<T>): Promise<T> => {
     return run
 }
 
+// storage.set caches the value before it is persisted. A failed write must not leave it
+// cached: requests would send a country that is gone after the next worker restart, and a
+// retry would see it as already stored and skip the write.
+const persist = async (country: string): Promise<void> => {
+    try {
+        await storage.set(KEY, country)
+    } catch (error) {
+        storage.invalidateCache(KEY)
+        throw error
+    }
+}
+
 /**
  * The first country: the detected one at install, or the one shown to the user on their first
  * Activate click. Never replaces a stored country: only the user changes it, through
@@ -31,7 +43,7 @@ const inTurn = <T>(task: () => Promise<T>): Promise<T> => {
 export const initCountryOfResidence = (country: unknown): Promise<void> => inTurn(async () => {
     const next = parseCountry(country)
     if (!next || await getCountryOfResidence()) return
-    await storage.set(KEY, next)
+    await persist(next)
     logger.info(`[country] Country of residence set`, { country: next })
 })
 
@@ -47,7 +59,7 @@ export const changeCountryOfResidence = (country: unknown, shown?: unknown): Pro
     const stored = await getCountryOfResidence()
     if (!next) return stored
     const previous = stored || parseCountry(shown)
-    if (stored !== next) await storage.set(KEY, next)
+    if (stored !== next) await persist(next)
     if (!previous || previous === next) return next
     logger.info(`[country] Country of residence changed`, { from: previous, to: next })
     // Best effort: the change itself is already stored.

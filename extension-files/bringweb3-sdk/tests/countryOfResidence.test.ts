@@ -1,15 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+// Mirrors storage.ts: `set` caches the value before persisting it, `get` reads the cache first
 const state = vi.hoisted(() => ({
     store: {} as Record<string, unknown>,
+    cache: {} as Record<string, unknown>,
+    failWrites: false,
     events: [] as any[],
 }))
 
 vi.mock('../utils/logger', () => ({ logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 vi.mock('../utils/storage/storage', () => ({
     default: {
-        get: vi.fn(async (key: string) => state.store[key]),
-        set: vi.fn(async (key: string, value: unknown) => { state.store[key] = value }),
+        get: vi.fn(async (key: string) => key in state.cache ? state.cache[key] : state.store[key]),
+        set: vi.fn(async (key: string, value: unknown) => {
+            state.cache[key] = value
+            if (state.failWrites) throw new Error('quota exceeded')
+            state.store[key] = value
+        }),
+        invalidateCache: vi.fn((key: string) => { delete state.cache[key] }),
     },
 }))
 vi.mock('../utils/api/analytics', () => ({
@@ -20,7 +28,33 @@ import { changeCountryOfResidence, getCountryOfResidence, initCountryOfResidence
 
 beforeEach(() => {
     state.store = {}
+    state.cache = {}
+    state.failWrites = false
     state.events = []
+})
+
+describe('a failed write', () => {
+    it('leaves no country behind, and the next attempt writes it', async () => {
+        state.failWrites = true
+        await expect(initCountryOfResidence('US')).rejects.toThrow('quota exceeded')
+        expect(await getCountryOfResidence()).toBeUndefined()
+
+        state.failWrites = false
+        await initCountryOfResidence('US')
+        expect(state.store.countryOfResidence).toBe('US')
+    })
+
+    it('of a pick keeps the stored country and reports nothing', async () => {
+        await initCountryOfResidence('US')
+        state.failWrites = true
+        await expect(changeCountryOfResidence('IL')).rejects.toThrow('quota exceeded')
+        expect(await getCountryOfResidence()).toBe('US')
+        expect(state.events).toEqual([])
+
+        state.failWrites = false
+        expect(await changeCountryOfResidence('IL')).toBe('IL')
+        expect(state.store.countryOfResidence).toBe('IL')
+    })
 })
 
 describe('parseCountry', () => {

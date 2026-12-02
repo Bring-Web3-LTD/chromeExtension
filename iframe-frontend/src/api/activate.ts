@@ -1,4 +1,5 @@
 import { API_URL, API_KEY } from "../config"
+import { assignedTestVariants } from "../utils/ABTest/testVariants"
 
 interface ActivateProps {
     userId: string
@@ -20,6 +21,8 @@ interface ActivateProps {
     activationPayload?: ActivateResponse | null
     activationMode?: string
     version?: string
+    /** The user's AB-test assignments, as every popup analytics event carries them */
+    testVariants?: TestVariant[]
 }
 
 interface ActivateResponse {
@@ -34,6 +37,9 @@ interface ActivateResponse {
 
 const activate = async (body: ActivateProps): Promise<ActivateResponse> => {
     body.timestamp = Date.now()
+    // Every layout activates through here, so the variants are added once. The server stores
+    // them on the activation's analytics row (ab_test_variant), so activations count per variant.
+    body.testVariants = assignedTestVariants()
     const isFast = !!body.activationPayload
     body.activationMode = isFast ? 'fastActivation' : 'standAloneActivation'
     const runActivate = fetch(`${API_URL}/activate`, {

@@ -1,4 +1,5 @@
 import { API_URL, API_KEY } from "../config"
+import { activationCountry } from "../utils/activationCountry"
 
 interface ActivateProps {
     userId: string
@@ -20,6 +21,8 @@ interface ActivateProps {
     activationPayload?: ActivateResponse | null
     activationMode?: string
     version?: string
+    /** Rewards platforms: the country the offer's asset was picked by */
+    countryOfResidence?: string
 }
 
 interface ActivateResponse {
@@ -34,6 +37,8 @@ interface ActivateResponse {
 
 const activate = async (body: ActivateProps): Promise<ActivateResponse> => {
     body.timestamp = Date.now()
+    // Every layout activates through here, so the country is added once
+    body.countryOfResidence = activationCountry()
     const isFast = !!body.activationPayload
     body.activationMode = isFast ? 'fastActivation' : 'standAloneActivation'
     const runActivate = fetch(`${API_URL}/activate`, {

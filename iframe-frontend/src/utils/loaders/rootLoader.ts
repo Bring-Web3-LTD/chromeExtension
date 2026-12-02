@@ -5,6 +5,7 @@ import { variantOf } from "../ABTest/testVariants"
 import { BASE_PATH, ENV } from "../../config"
 import removeTrailingSlash from "../removeTrailingSlash"
 import loadTheme from "../loadTheme"
+import { setActivationCountry } from "../activationCountry"
 
 interface Props {
     request: Request
@@ -47,6 +48,10 @@ const rootLoader = async ({ request }: Props) => {
     if (ENV === 'prod' && res.info.isTester) {
         res.info.isTester = false
     }
+
+    // platformType and countryOfResidence arrive on the token info at runtime; the
+    // types declare them on LoaderData, which the info is spread into below
+    setActivationCountry(res.info as Partial<LoaderData>)
 
     return {
         ...res.info,

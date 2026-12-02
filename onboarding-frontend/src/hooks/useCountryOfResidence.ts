@@ -38,17 +38,27 @@ export const useCountryOfResidence = () => {
         }
     }, [])
 
+    // The pick the user made last. An earlier pick can still be answered, or time out, after a
+    // newer one started (it timed out and the user retried, or the dropdown was reopened):
+    // its outcome must not touch the line or the newer pick's saving and error states.
+    const latestPick = useRef(0)
+
     const pickCountry: PickCountry = useCallback((code, { onStored, onFailed }) => {
         picked.current = true
         setAnnouncement('')
+        const pick = ++latestPick.current
+        const isLatest = () => pick === latestPick.current
         const stopStoring = storeKitCountry(code, country, stored => {
             listening.current.delete(stopStoring)
+            if (!isLatest()) return
             if (!isListedCountry(stored)) return onFailed()
             // The line shows what the extension stored, not what was clicked
             setCountry(stored)
             setAnnouncement(`Country of residence set to ${countryName(stored)}`)
             onStored()
-        }, onFailed)
+        }, () => {
+            if (isLatest()) onFailed()
+        })
         listening.current.add(stopStoring)
     }, [country])
 

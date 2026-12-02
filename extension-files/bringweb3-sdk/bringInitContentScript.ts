@@ -7,6 +7,7 @@ import { isAllowedOrigin } from "./utils/originAllowlist.js";
 import { contentScriptCleanup } from "./utils/contentScript/cleanupManager.js";
 import { IFRAME_ID_PREFIX } from "./utils/constants.js";
 import { initOnboardingContentScript, OnboardingConfiguration } from "./utils/contentScript/onboarding.js";
+import { COUNTRY_ACTIONS, relayCountryOfResidence } from "./utils/contentScript/countryOfResidence.js";
 import { logger } from "./utils/logger.js";
 
 let iframeEl: IFrame = null
@@ -173,13 +174,20 @@ const bringInitContentScript = async ({
     }
 
     if (isSubframe() && isAllowedOrigin(window.document.location.origin, originAllowlist)) {
-        logger.debug(`[popup-msg] Portal iframe detected - listening for PORTAL_ACTIVATE and GET_USER_ID`, { origin: window.document.location.origin });
+        logger.debug(`[popup-msg] Portal iframe detected - listening for PORTAL_ACTIVATE, GET_USER_ID and the country of residence`, { origin: window.document.location.origin });
 
         window.addEventListener('message', (e) => {
             if (!e.data || e.data.from !== 'bringweb3') return;
-            if (e.data.action !== 'PORTAL_ACTIVATE' && e.data.action !== 'GET_USER_ID') return;
+            if (!['PORTAL_ACTIVATE', 'GET_USER_ID', ...COUNTRY_ACTIONS].includes(e.data.action)) return;
 
             const { action, domain, extensionId, time, iframeUrl, token, platformName } = e.data
+
+            if (COUNTRY_ACTIONS.includes(action)) {
+                // The portal posts to its own window, so only this frame, this origin, our id.
+                if (e.source !== window || e.origin !== window.location.origin || extensionId !== chrome.runtime.id) return
+                relayCountryOfResidence(e.data, 'portal')
+                return
+            }
 
             if (action === 'GET_USER_ID') {
                 // CAB (no wallet): the portal identifies the user by our install userId.
@@ -207,7 +215,9 @@ const bringInitContentScript = async ({
                 iframeUrl,
                 token,
                 source: 'portal',
-                platformName
+                platformName,
+                // The country the portal showed; the background stores it on the first Activate
+                countryOfResidence: e.data.countryOfResidence
             })
         })
         return

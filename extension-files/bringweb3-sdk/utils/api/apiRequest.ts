@@ -23,6 +23,9 @@ const apiRequest = async (req: Request) => {
     // Landing-page campaign captured at onboarding (utils/background/onboarding): rewards are paid in
     // its token. Not `campaignId` - /activate already uses that key for the affiliate campaign.
     const onboardingCampaignId = await storage.get('onboardingCampaignId')
+    // The country of residence the user declared (utils/background/countryOfResidence): on a
+    // rewards platform the server picks the asset the user earns in by it.
+    const countryOfResidence = await storage.get('countryOfResidence')
 
     if (method === 'GET') {
         // Merged into the URL rather than concatenated: a partner baseUrl may already
@@ -46,7 +49,9 @@ const apiRequest = async (req: Request) => {
             optOut: await storage.get('optOut') || 0,
             userId: await getUserId() || undefined,
             walletAddress: params?.walletAddress || await storage.get('walletAddress') || undefined,
-            ...(onboardingCampaignId && { onboardingCampaignId })
+            ...(onboardingCampaignId && { onboardingCampaignId }),
+            // A country_change event names the new country itself
+            ...(countryOfResidence && !params?.countryOfResidence && { countryOfResidence })
         }
     }
 

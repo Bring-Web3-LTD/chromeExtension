@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react"
 import { sendMessage, ACTIONS } from "../../utils/sendMessage"
-import { activationCountry } from "../../utils/activationCountry"
+import { declarationCountry } from "../../utils/activationCountry"
 import { getIframeStyle } from "../../utils/iframeStyles"
 import { useRouteLoaderData } from "react-router-dom"
 import PlatformLogo from "../../components/PlatformLogo/PlatformLogo"
@@ -115,7 +115,7 @@ const Framed = () => {
             quietDomainType: 'kds',
             isRegex: verifiedMatch?.isRegex || false,
             followups,
-            countryOfResidence: activationCountry()
+            countryOfResidence: declarationCountry()
         })
 
         sendAnalyticsEvent('retailer_shop', {

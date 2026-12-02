@@ -88,6 +88,8 @@ declare global {
         /** The country the user's asset was picked by: the one they declared,
          *  or the detected one until they do. Null when neither is known. */
         countryOfResidence?: string | null
+        /** True when countryOfResidence is the one the user declared, false when detected */
+        countryDeclared?: boolean
     }
 
     interface ActivatedData extends Omit<Info, 'displayName'> {

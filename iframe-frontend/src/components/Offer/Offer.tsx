@@ -6,7 +6,7 @@ import activate from '../../api/activate'
 import CloseBtn from '../CloseBtn/CloseBtn'
 import SwitchBtn from '../SwitchBtn/SwitchBtn'
 import { sendMessage, ACTIONS } from '../../utils/sendMessage'
-import { activationCountry } from '../../utils/activationCountry'
+import { declarationCountry } from '../../utils/activationCountry'
 import splitWordMaxFive from '../../utils/splitWordMaxFive'
 import { useRouteLoaderData } from 'react-router-dom'
 import toCaseString from '../../utils/toCaseString'
@@ -111,7 +111,7 @@ const Offer = ({ closeFn, onCollapse }: Props) => {
             platformName,
             quietDomainType: 'kds',
             followups,
-            countryOfResidence: activationCountry()
+            countryOfResidence: declarationCountry()
         })
 
         sendAnalyticsEvent('retailer_shop', {

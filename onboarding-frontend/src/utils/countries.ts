@@ -30,14 +30,39 @@ const ALPHA_3: Record<string, string> = {
 // The country line has room for this many characters: a longer name shows its alpha-3 code
 const MAX_LINE_NAME_LENGTH = 17
 
+// Other names people type for a country: an older name, a common short one, or the
+// name the browser's own list no longer uses. A search looks in these as well.
+const ALIASES: Record<string, string[]> = {
+    AE: ['UAE'],
+    CD: ['DRC', 'Democratic Republic of the Congo'],
+    CG: ['Republic of the Congo'],
+    CI: ['Ivory Coast', 'Côte d’Ivoire'],
+    CV: ['Cape Verde', 'Cabo Verde'],
+    CZ: ['Czech Republic', 'Czechia'],
+    GB: ['UK', 'Great Britain', 'England', 'Scotland', 'Wales'],
+    MM: ['Burma', 'Myanmar'],
+    MO: ['Macau', 'Macao'],
+    NL: ['Holland', 'The Netherlands'],
+    PS: ['Palestine'],
+    SZ: ['Swaziland', 'Eswatini'],
+    TL: ['East Timor', 'Timor-Leste'],
+    TR: ['Turkey', 'Türkiye'],
+    US: ['USA', 'America', 'United States of America'],
+    VA: ['Holy See'],
+}
+
 // circle-flags (HatScripts, MIT), served from our own build: each flag is emitted as
 // its own file (never inlined into the script), so the browser fetches only the flags
-// it shows and nothing is requested from another host.
-const FLAG_FILES = import.meta.glob<string>('/node_modules/circle-flags/flags/??.svg', {
-    eager: true,
-    query: '?url&no-inline',
-    import: 'default',
-})
+// it shows and nothing is requested from another host. The package also has two-letter
+// flags that are not countries (the EU, the UN, retired codes): those are left out of
+// the build.
+const FLAG_FILES = import.meta.glob<string>(
+    [
+        '/node_modules/circle-flags/flags/??.svg',
+        '!/node_modules/circle-flags/flags/{ac,an,cp,cq,dg,ea,eu,fx,ic,su,ta,uk,un,xk,xx,yu}.svg',
+    ],
+    { eager: true, query: '?url&no-inline', import: 'default' },
+)
 
 const FLAG_URLS: Record<string, string> = Object.fromEntries(
     Object.entries(FLAG_FILES).map(([path, url]) => [path.slice(-6, -4).toUpperCase(), url])
@@ -45,14 +70,8 @@ const FLAG_URLS: Record<string, string> = Object.fromEntries(
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' })
 
-/** Full English name. Also answers for a code outside the list, falling back to the code itself. */
-export const countryName = (code: string): string => {
-    try {
-        return regionNames.of(code) ?? code
-    } catch {
-        return code
-    }
-}
+/** Full English name of a listed country. */
+export const countryName = (code: string): string => regionNames.of(code) ?? code
 
 /** The name as the country line shows it: the alpha-3 code when the full name is too long. */
 export const countryLineName = (code: string): string => {
@@ -64,27 +83,61 @@ export interface Country {
     code: string
     name: string
     flag: string
-    // What a search is matched against: the name without accents or case, and both codes
-    searchName: string
     alpha3: string
+    // What a search is matched against: the name and its aliases, folded
+    searchNames: string[]
 }
 
-// Lower case, no accents: "cote" finds Côte d'Ivoire
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+// One spelling for a search and a name to meet on, whatever was typed: no case, no
+// accents, no punctuation, "&" as "and". So "cote d'ivoire" and "trinidad and tobago"
+// find Côte d’Ivoire and Trinidad & Tobago.
+const fold = (text: string) => text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/&/g, ' and ')
+    .replace(/\./g, '')
+    .replace(/[^a-z0-9' ]+/g, ' ')
+    .replace(/ +/g, ' ')
+    .trim()
+
+// "St. Lucia" is searched both as "st lucia" and as "saint lucia". The name gets both
+// spellings instead of the search being rewritten: a search is often a word cut short,
+// and "united st" must not turn into "united saint" on its way to United States.
+const withSaint = (folded: string) => {
+    const spelled = folded.replace(/\bst\b/g, 'saint')
+    return spelled === folded ? [folded] : [folded, spelled]
+}
 
 /** Every country that has a flag, A to Z by name. */
 export const COUNTRIES: Country[] = Object.keys(ALPHA_3)
     .filter(code => FLAG_URLS[code])
     .map(code => {
         const name = countryName(code)
-        return { code, name, flag: FLAG_URLS[code], searchName: fold(name), alpha3: ALPHA_3[code] }
+        const searchNames = [name, ...(ALIASES[code] ?? [])].flatMap(text => withSaint(fold(text)))
+        return { code, name, flag: FLAG_URLS[code], alpha3: ALPHA_3[code], searchNames }
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
 
-/** Countries whose name contains the query, or whose alpha-2 or alpha-3 code is the query. */
+const LISTED = new Set(COUNTRIES.map(country => country.code))
+
+/**
+ * Whether the picker lists this code. A code it does not list (not a country, or one
+ * with no flag) has no row to show as picked and no proper name, so the page treats
+ * it as no country.
+ */
+export const isListedCountry = (code: string | undefined): code is string =>
+    code !== undefined && LISTED.has(code)
+
+/** Countries whose name or alias contains the query, or whose alpha-2 or alpha-3 code is the query. */
 export const searchCountries = (query: string): Country[] => {
-    const text = fold(query.trim())
-    if (!text) return COUNTRIES
+    if (!query.trim()) return COUNTRIES
+    const text = fold(query)
+    // Nothing left to match on (only punctuation, or another script): no country, not all of them
+    if (!text) return []
     const code = text.toUpperCase()
-    return COUNTRIES.filter(country => country.searchName.includes(text) || country.code === code || country.alpha3 === code)
+    return COUNTRIES.filter(country =>
+        country.code === code || country.alpha3 === code || country.searchNames.some(name => name.includes(text))
+    )
 }

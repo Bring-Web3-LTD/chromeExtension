@@ -1,17 +1,20 @@
 import { useId } from 'react'
 import { useCountryList } from './useCountryList.ts'
+import { PickStatus } from './useCountryPicker.ts'
 import styles from './styles.module.css'
 
 interface Props {
     id: string
     // The country the line shows now, marked in the list
     country?: string
+    // How the last pick is going: shown under the search field
+    status: PickStatus
     onPick: (code: string) => void
     onClose: () => void
 }
 
 // Mounted only while open, so every opening starts with an empty search
-const CountryDialog = ({ id, country, onPick, onClose }: Props) => {
+const CountryDialog = ({ id, country, status, onPick, onClose }: Props) => {
     const { query, search, results, activeIndex, onKeyDown, inputRef, listRef } = useCountryList(onPick, onClose)
     const titleId = useId()
     const textId = useId()
@@ -30,6 +33,7 @@ const CountryDialog = ({ id, country, onPick, onClose }: Props) => {
             aria-describedby={textId}
             // Focusable by script only: a click on the dropdown's text keeps focus, and the keys, inside it
             tabIndex={-1}
+            aria-busy={status === 'saving'}
             onKeyDown={onKeyDown}
         >
             <div className={styles.text}>
@@ -44,7 +48,8 @@ const CountryDialog = ({ id, country, onPick, onClose }: Props) => {
                 className={styles.search}
                 type="text"
                 role="combobox"
-                aria-expanded="true"
+                // The list is hidden when nothing matches, so there is nothing expanded then
+                aria-expanded={results.length > 0}
                 aria-controls={listId}
                 aria-autocomplete="list"
                 aria-activedescendant={active ? optionId(active.code) : undefined}
@@ -54,6 +59,9 @@ const CountryDialog = ({ id, country, onPick, onClose }: Props) => {
                 value={query}
                 onChange={event => search(event.target.value)}
             />
+
+            {status === 'saving' && <p className={styles.saving} role="status">Saving your country...</p>}
+            {status === 'failed' && <p className={styles.error} role="alert">Not saved. Please try again.</p>}
 
             <ul
                 ref={listRef}

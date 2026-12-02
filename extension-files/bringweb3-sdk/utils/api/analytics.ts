@@ -12,6 +12,9 @@ interface AnalyticEvent {
     page?: string,
     domain?: string,
     entry?: string,
+    // country_change only
+    countryOfResidence?: string,
+    previousCountryOfResidence?: string,
 }
 
 

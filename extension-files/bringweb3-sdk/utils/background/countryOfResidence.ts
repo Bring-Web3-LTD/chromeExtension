@@ -13,34 +13,45 @@ export const parseCountry = (value: unknown): string | undefined =>
 
 export const getCountryOfResidence = async (): Promise<string | undefined> => parseCountry(await storage.get(KEY))
 
+// Every write reads the stored country first. One at a time, so two messages that arrive
+// together (a page re-posting its pick, a pick during the first Activate) cannot both act on
+// the same old value and report one change twice.
+let queue: Promise<unknown> = Promise.resolve()
+const inTurn = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task)
+    queue = run.catch(() => { })
+    return run
+}
+
 /**
  * The first country: the detected one at install, or the one shown to the user on their first
  * Activate click. Never replaces a stored country: only the user changes it, through
  * changeCountryOfResidence.
  */
-export const initCountryOfResidence = async (country: unknown): Promise<void> => {
+export const initCountryOfResidence = (country: unknown): Promise<void> => inTurn(async () => {
     const next = parseCountry(country)
     if (!next || await getCountryOfResidence()) return
     await storage.set(KEY, next)
     logger.info(`[country] Country of residence set`, { country: next })
-}
+})
 
 /**
  * The user picked a country (welcome page, portal or popup). `shown` is the country their
  * country line showed before the pick: it is the previous one when nothing was stored yet.
- * Reports the change, with both countries; a pick of the current country reports nothing.
+ * Reports the change, with both countries. Nothing is reported for a pick of the current
+ * country, or when there is no previous country at all: a first country is not a change.
  * Returns the stored country.
  */
-export const changeCountryOfResidence = async (country: unknown, shown?: unknown): Promise<string | undefined> => {
+export const changeCountryOfResidence = (country: unknown, shown?: unknown): Promise<string | undefined> => inTurn(async () => {
     const next = parseCountry(country)
     const stored = await getCountryOfResidence()
     if (!next) return stored
     const previous = stored || parseCountry(shown)
     if (stored !== next) await storage.set(KEY, next)
-    if (previous === next) return next
+    if (!previous || previous === next) return next
     logger.info(`[country] Country of residence changed`, { from: previous, to: next })
     // Best effort: the change itself is already stored.
     analytics({ type: 'country_change', countryOfResidence: next, previousCountryOfResidence: previous })
         .catch(error => logger.warn(`[country] Failed to report the country change`, { error }))
     return next
-}
+})

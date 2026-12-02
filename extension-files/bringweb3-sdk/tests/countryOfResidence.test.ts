@@ -82,6 +82,19 @@ describe('changeCountryOfResidence', () => {
         expect(state.events).toEqual([])
     })
 
+    it('with nothing stored and no shown country, stores the pick and reports nothing', async () => {
+        expect(await changeCountryOfResidence('IL')).toBe('IL')
+        expect(await changeCountryOfResidence('US', 'Israel')).toBe('US')
+        expect(state.events).toEqual([{ type: 'country_change', countryOfResidence: 'US', previousCountryOfResidence: 'IL' }])
+    })
+
+    it('the same pick sent several times at once is reported once', async () => {
+        await initCountryOfResidence('US')
+        const answers = await Promise.all([changeCountryOfResidence('IL'), changeCountryOfResidence('IL'), changeCountryOfResidence('IL')])
+        expect(answers).toEqual(['IL', 'IL', 'IL'])
+        expect(state.events).toEqual([{ type: 'country_change', countryOfResidence: 'IL', previousCountryOfResidence: 'US' }])
+    })
+
     it('a malformed pick changes nothing and returns the stored country', async () => {
         await initCountryOfResidence('US')
         expect(await changeCountryOfResidence('Israel')).toBe('US')

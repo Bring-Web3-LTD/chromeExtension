@@ -216,8 +216,10 @@ const bringInitContentScript = async ({
                 token,
                 source: 'portal',
                 platformName,
-                // The country the portal showed; the background stores it on the first Activate
-                countryOfResidence: e.data.countryOfResidence
+                // The country the portal showed; the background stores it on the first Activate.
+                // Only from the portal's own window: PORTAL_ACTIVATE itself has no such check,
+                // and a page framing the portal must not be able to plant a country.
+                ...(e.source === window && e.origin === window.location.origin && { countryOfResidence: e.data.countryOfResidence })
             })
         })
         return

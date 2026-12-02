@@ -1,5 +1,5 @@
 import styles from './styles.module.css'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouteLoaderData } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Oval } from 'react-loader-spinner'
@@ -11,20 +11,27 @@ import { useDialogRoot } from '../../../hooks/useDialogRoot'
 import { sendMessage, ACTIONS } from '../../../utils/sendMessage'
 import { getInitials } from '../../../utils/getInitials'
 import tokenLabel from '../../../utils/tokenLabel'
+import { countryFlag, countryLineName, countryName, isListedCountry } from '../../../utils/countries'
+import { assetForCountry } from '../../../utils/assetForCountry'
+import { setPickedCountry } from '../../../utils/activationCountry'
+import { storeKitCountry, type Stop } from '../../../utils/kitCountry'
 import Headline from './Headline'
 import TurnOff from './TurnOff'
 import DealTerms from './DealTerms'
+import CountryPicker, { type PickStatus } from './CountryPicker'
 
 const HEADLINE_ID = 'offer-v2-headline'
 const FAILED_HEADLINE = 'Failed to activate this deal, Sorry'
+const UNAVAILABLE_HEADLINE = 'Cashback is not available in your country'
 
-type View = 'offer' | 'turnOff' | 'terms'
+type View = 'offer' | 'turnOff' | 'terms' | 'country'
 type Status = 'idle' | 'activating' | 'failed'
 
 const PANEL_LABELS: Record<View, string | null> = {
     offer: null,
     turnOff: 'Turn off cashback offers',
     terms: 'Deal terms',
+    country: 'Country of residence',
 }
 
 interface Props {
@@ -72,7 +79,10 @@ const Cover = ({ symbol }: { symbol: string }) => {
 
 const OfferV2 = ({ closeFn, onCollapse }: Props) => {
     const { sendAnalyticsEvent } = useAnalytics()
-    const { platformName, displayPlatformName, cryptoSymbols, cryptoTokens, offerText, bringTou } = useRouteLoaderData('root') as LoaderData
+    const {
+        platformName, displayPlatformName, cryptoSymbols, cryptoTokens, offerText, bringTou,
+        countryOfResidence, assetChoices, campaignSymbol,
+    } = useRouteLoaderData('root') as LoaderData
     const reduceMotion = useReducedMotion()
     const runActivation = useActivate()
 
@@ -82,18 +92,64 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
     // The failure is announced once, when it happens: not again on returning from a sub-panel
     const [announceFailure, setAnnounceFailure] = useState(false)
 
-    const symbol = cryptoSymbols[0]
-    const assetName = tokenLabel({ cryptoSymbols, cryptoTokens })
+    // Rewards platforms: the country line, and the asset of a country picked in the popup.
+    // Shown only when the server sent the choices and a country the picker lists.
+    const [country, setCountry] = useState(isListedCountry(countryOfResidence) ? countryOfResidence : undefined)
+    // undefined: no pick yet, the offer's own asset. null: the picked country has no asset
+    // (the platform is not live there), so there is nothing to activate.
+    const [pickedAsset, setPickedAsset] = useState<AssetChoice | null>()
+    const [pickStatus, setPickStatus] = useState<PickStatus>('idle')
+    const [countryAnnouncement, setCountryAnnouncement] = useState('')
+    const hasCountryLine = !!assetChoices?.length && !!country
+    // Waiting for the extension's answer to a pick: dropped when the popup goes
+    const stopPick = useRef<Stop>()
+    useEffect(() => () => stopPick.current?.(), [])
+
+    const symbol = pickedAsset?.symbol ?? cryptoSymbols[0]
+    const assetName = pickedAsset ? pickedAsset.displayName ?? pickedAsset.symbol : tokenLabel({ cryptoSymbols, cryptoTokens })
+    const unavailable = pickedAsset === null
+    const headline = unavailable ? UNAVAILABLE_HEADLINE : pickedAsset?.offerText ?? offerText
     const busy = status === 'activating'
 
     useDialogRoot(HEADLINE_ID, PANEL_LABELS[view])
+
+    const pickCountry = (code: string) => {
+        stopPick.current?.()
+        setPickStatus('saving')
+        setCountryAnnouncement('')
+        stopPick.current = storeKitCountry(code, country, stored => {
+            stopPick.current = undefined
+            // The kit stores exactly the pick: any other answer is not its own (the page the
+            // popup is in can post to it too) or a failed write
+            if (stored !== code || !isListedCountry(stored) || !assetChoices) return setPickStatus('failed')
+            // The line and the offer follow what the extension stored, not what was clicked
+            setCountry(stored)
+            setPickedCountry(stored)
+            setPickedAsset(assetForCountry(assetChoices, campaignSymbol, stored) ?? null)
+            setPickStatus('idle')
+            setCountryAnnouncement(`Country of residence set to ${countryName(stored)}`)
+            setView('offer')
+        }, () => {
+            stopPick.current = undefined
+            setPickStatus('failed')
+        })
+    }
+
+    // Back from the list drops a pick still waiting: its answer must not change the offer
+    // the user went back to (and may be activating)
+    const closePicker = () => {
+        stopPick.current?.()
+        stopPick.current = undefined
+        setPickStatus('idle')
+        setView('offer')
+    }
 
     const activateAction = async () => {
         setStatus('activating')
         setAnnounceFailure(false)
         try {
             // On success the extension navigates away, so the button stays busy until then
-            if (await runActivation()) return
+            if (await runActivation(symbol)) return
         } catch (error) {
             console.error('Activation failed:', error)
         }
@@ -103,6 +159,9 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
 
     const openPanel = (panelView: View) => {
         setAnnounceFailure(false)
+        setCountryAnnouncement('')
+        // Every opening of the list starts clean, whatever the last pick came to
+        setPickStatus('idle')
         setView(panelView)
     }
 
@@ -139,11 +198,13 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
             <CloseBtn className={styles.close} withTime={!isOpted && view !== 'terms'} overrideClose={onCollapse} />
             {/* Outside AnimatePresence: a live region that mounts with its message is missed. */}
             <div className="sr-only" role="status">
-                {isOpted ? 'Cashback offers turned off' : PANEL_LABELS[view] ?? (announceFailure ? FAILED_HEADLINE : '')}
+                {isOpted ? 'Cashback offers turned off' : PANEL_LABELS[view] ?? (announceFailure ? FAILED_HEADLINE : countryAnnouncement)}
             </div>
             <AnimatePresence initial={false}>
                 {view === 'terms' ?
                     panel('terms', <DealTerms onBack={() => setView('offer')} />)
+                    : view === 'country' && country ?
+                    panel('country', <CountryPicker country={country} status={pickStatus} onPick={pickCountry} onBack={closePicker} />)
                     : view === 'turnOff' ?
                         panel('turnOff', <TurnOff onBack={() => setView('offer')} onOpted={() => setIsOpted(true)} />)
                         :
@@ -159,8 +220,9 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                             <div className={styles.header} />
                             <div className={styles.content}>
                                 <div id="offer-v2-hero" className={styles.hero}>
-                                    <Cover symbol={symbol} />
-                                    <Headline id={HEADLINE_ID} text={status === 'failed' ? FAILED_HEADLINE : offerText} />
+                                    {/* Keyed: a picked asset's cover gets a fresh load, and its own fallback */}
+                                    <Cover key={symbol} symbol={symbol} />
+                                    <Headline id={HEADLINE_ID} text={status === 'failed' ? FAILED_HEADLINE : headline} />
                                 </div>
                                 <div id="offer-v2-info" className={styles.info}>
                                     <div className={styles.logos}>
@@ -194,7 +256,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                                         id="activate-btn"
                                         className={styles.primary_btn}
                                         onClick={activateAction}
-                                        disabled={busy}
+                                        disabled={busy || unavailable}
                                         aria-busy={busy}
                                         aria-label={status === 'failed' ? 'Activate again' : 'Activate'}
                                     >
@@ -235,10 +297,29 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                                     </div>
                                 </div>
                                 <div id="offer-v2-legal" className={styles.legal}>
-                                    By activating you agree to <button type="button" id="offer-terms-link" className={styles.link} onClick={() => openPanel('terms')}>Deal Terms</button>
-                                    {/* Older backends omit bringTou, so don't render a link with no URL */}
-                                    {bringTou ?
-                                        <>, <button type="button" id="offer-tou-link" className={styles.link} onClick={() => sendMessage({ action: ACTIONS.OPEN_CASHBACK_PAGE, url: bringTou })}>Terms of Use</button></>
+                                    <div>
+                                        By activating you agree to <button type="button" id="offer-terms-link" className={styles.link} onClick={() => openPanel('terms')}>Deal Terms</button>
+                                        {/* Older backends omit bringTou, so don't render a link with no URL */}
+                                        {bringTou ?
+                                            <>, <button type="button" id="offer-tou-link" className={styles.link} onClick={() => sendMessage({ action: ACTIONS.OPEN_CASHBACK_PAGE, url: bringTou })}>Terms of Use</button></>
+                                            : null
+                                        }
+                                    </div>
+                                    {hasCountryLine ?
+                                        <div id="offer-v2-country-line" className={styles.country_line}>
+                                            <img className={styles.country_line_flag} src={countryFlag(country)} alt="" width={14} height={14} />
+                                            <span>
+                                                I declare <button
+                                                    type="button"
+                                                    id="offer-v2-country-btn"
+                                                    className={styles.link}
+                                                    // Starts with what the line shows (it may be the 3-letter code), then the full name
+                                                    aria-label={`${countryLineName(country) === countryName(country) ? countryName(country) : `${countryLineName(country)}, ${countryName(country)}`}, change country of residence`}
+                                                    disabled={busy}
+                                                    onClick={() => openPanel('country')}
+                                                >{countryLineName(country)}</button> is my country of residence
+                                            </span>
+                                        </div>
                                         : null
                                     }
                                 </div>

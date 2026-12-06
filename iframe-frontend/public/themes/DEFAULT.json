@@ -249,7 +249,8 @@
         "abV2SecondaryBtnBorderC": "#7B9AEB",
         "abV2RadioBorderC": "#9CA3AF",
         "abV2RadioCheckedC": "#7B9AEB",
-        "abV2ScrollbarC": "#3A414B"
+        "abV2ScrollbarC": "#3A414B",
+        "abV2CloseFC": "#9CA3AF"
     },
     "light": {
         "fontUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
@@ -485,9 +486,9 @@
         "tbFontFamily": "Inter, sans-serif",
         "abV2Bg": "#F9FAFB",
         "abV2BorderC": "#E5E7EB",
-        "abV2CardBg": "#FFFFFF",
+        "abV2CardBg": "#F3F4F6",
         "abV2HeroBg": "#3D5AEB",
-        "abV2FieldBg": "#F3F4F6",
+        "abV2FieldBg": "#FFFFFF",
         "abV2FC": "#1F2937",
         "abV2MutedFC": "#6B7280",
         "abV2LegalFC": "#6B7280",
@@ -498,10 +499,11 @@
         "abV2PrimaryBtnBg": "#3D5AEB",
         "abV2PrimaryBtnFC": "#FFFFFF",
         "abV2SecondaryBtnBg": "#E5E7EB",
-        "abV2SecondaryBtnFC": "#3D5AEB",
+        "abV2SecondaryBtnFC": "#1D4ED8",
         "abV2SecondaryBtnBorderC": "#3D5AEB",
         "abV2RadioBorderC": "#6B7280",
         "abV2RadioCheckedC": "#3D5AEB",
-        "abV2ScrollbarC": "rgba(138, 142, 148, 0.5)"
+        "abV2ScrollbarC": "rgba(138, 142, 148, 0.5)",
+        "abV2CloseFC": "#6B7280"
     }
 }

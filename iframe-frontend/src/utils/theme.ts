@@ -298,6 +298,7 @@ export const themeNames = {
     abV2RadioBorderC: "--ab-v2-radio-border-c",
     abV2RadioCheckedC: "--ab-v2-radio-checked-c",
     abV2ScrollbarC: "--ab-v2-scrollbar-c",
+    abV2CloseFC: "--ab-v2-close-f-c",
 } as const
 
 /** All valid theme keys (derived from themeNames) */

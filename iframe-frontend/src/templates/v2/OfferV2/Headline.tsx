@@ -5,8 +5,8 @@ import parseOfferText from '../../../utils/parseOfferText'
 const MAX_FONT_SIZE = 28
 const MIN_FONT_SIZE = 19
 const MAX_LINES = 2
-// The design's line height is always the font size + 4 (28/32 down to 20/24)
-const lineHeightOf = (fontSize: number) => fontSize + 4
+// The design's line height is 120% of the font size, rounded (28/34, 22/26, 20/24, 19/23)
+const lineHeightOf = (fontSize: number) => Math.round(fontSize * 1.2)
 
 const ORDINAL = /(\d+)(st|nd|rd|th)\b/g
 

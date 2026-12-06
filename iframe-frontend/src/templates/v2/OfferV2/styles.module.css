@@ -51,6 +51,8 @@
 /* The shared close button is already absolute at right 16px: only its row differs here */
 .popup > .close {
     top: 18px;
+    /* The shared icon reads --x-btn-f-c: this popup's background is from the abV2 keys, so its X is too */
+    --x-btn-f-c: var(--ab-v2-close-f-c);
 }
 
 .back {

@@ -298,6 +298,7 @@ export const themeNames = {
     abV2RadioBorderC: "--ab-v2-radio-border-c",
     abV2RadioCheckedC: "--ab-v2-radio-checked-c",
     abV2ScrollbarC: "--ab-v2-scrollbar-c",
+    abV2CloseFC: "--ab-v2-close-f-c",
     abV2InputBorderC: "--ab-v2-input-border-c",
     abV2PlaceholderFC: "--ab-v2-placeholder-f-c",
     abV2ErrorFC: "--ab-v2-error-f-c",

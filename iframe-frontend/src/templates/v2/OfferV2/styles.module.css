@@ -1,25 +1,14 @@
 /* The v2 popup: one fixed-size card (342 x 428, set on the iframe) for every state.
-   The colors are this design's own, so they live here and not in the platform theme. */
+   The colors come from the platform theme (the abV2* keys in public/themes/*.json). */
 .popup {
-    --v2-bg: #13172f;
-    --v2-border: #404a8d;
-    --v2-card-bg: rgba(17, 19, 41, .85);
-    --v2-field-bg: #242838;
-    --v2-accent: #ffc800;
-    --v2-on-accent: #000000;
-    --v2-text: #ffffff;
-    --v2-muted: #aeb0bb;
-    --v2-legal: #c8cad2;
-    --v2-radio: #e1e6f5;
-
     position: relative;
     box-sizing: border-box;
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    background: var(--v2-bg);
+    background: var(--ab-v2-bg);
     border-radius: 12px;
-    color: var(--v2-text);
+    color: var(--ab-v2-f-c);
 }
 
 /* The card's outline, drawn over the content so it takes no room from the 342px layout */
@@ -27,7 +16,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    border: 1px solid var(--v2-border);
+    border: 1px solid var(--ab-v2-border-c);
     border-radius: 12px;
     pointer-events: none;
 }
@@ -37,7 +26,7 @@
 }
 
 .popup :focus-visible {
-    outline: 2px solid var(--v2-text);
+    outline: 2px solid var(--ab-v2-f-c);
     outline-offset: 2px;
 }
 
@@ -73,7 +62,7 @@
     border: none;
     background: transparent;
     cursor: pointer;
-    color: var(--v2-muted);
+    color: var(--ab-v2-muted-f-c);
     font-size: 14px;
     font-weight: 500;
     line-height: 20px;
@@ -122,7 +111,7 @@
     overflow: hidden;
     border-radius: 12px;
     /* Shows when the asset has no cover image */
-    background: var(--v2-card-bg);
+    background: var(--ab-v2-hero-bg);
 }
 
 .cover {
@@ -141,15 +130,15 @@
     width: 278px;
     max-width: 100%;
     margin: 0;
-    color: var(--v2-accent);
+    color: var(--ab-v2-headline-f-c);
     /* The size is set by Headline (largest that fits); this is its starting point */
     font-size: 28px;
-    line-height: 32px;
+    line-height: 34px;
     font-weight: 700;
     text-align: center;
     text-wrap: balance;
     overflow-wrap: anywhere;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+    text-shadow: var(--ab-v2-headline-shadow);
     /* Text that does not fit two lines at the smallest size is cut */
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -173,8 +162,8 @@
     align-items: center;
     gap: 11px;
     padding: 12px 16px;
-    background: var(--v2-card-bg);
-    border: 1px solid var(--v2-border);
+    background: var(--ab-v2-card-bg);
+    border: 1px solid var(--ab-v2-border-c);
     border-radius: 12px;
 }
 
@@ -194,7 +183,7 @@
     justify-content: center;
     overflow: hidden;
     border-radius: 50%;
-    background: #ffffff;
+    background: var(--ab-v2-logo-bg);
 }
 
 .logo img {
@@ -210,13 +199,13 @@
 }
 
 .logo_initials {
-    color: #000000;
+    color: var(--ab-v2-logo-initials-f-c);
     font-size: 13px;
     font-weight: 600;
 }
 
 .plus {
-    color: var(--v2-text);
+    color: var(--ab-v2-f-c);
     font-size: 13px;
     font-weight: 600;
     line-height: 16px;
@@ -232,7 +221,7 @@
 
 .asset_label {
     padding-left: 6px;
-    color: var(--v2-muted);
+    color: var(--ab-v2-muted-f-c);
     font-size: 10px;
     font-weight: 500;
     line-height: 12px;
@@ -245,7 +234,7 @@
     align-items: flex-end;
     gap: 6px;
     padding: 6px 10px;
-    background: var(--v2-field-bg);
+    background: var(--ab-v2-field-bg);
     border-radius: 7px;
 }
 
@@ -261,7 +250,7 @@
 
 .asset_ticker {
     flex: none;
-    color: var(--v2-muted);
+    color: var(--ab-v2-muted-f-c);
     font-size: 10px;
     font-weight: 500;
     line-height: 12px;
@@ -299,8 +288,8 @@
     justify-content: center;
     border: none;
     border-radius: 40px;
-    background: var(--v2-accent);
-    color: var(--v2-on-accent);
+    background: var(--ab-v2-primary-btn-bg);
+    color: var(--ab-v2-primary-btn-f-c);
     font-size: 17px;
     font-weight: 700;
     line-height: 24px;
@@ -317,10 +306,10 @@
     min-width: 0;
     height: 36px;
     padding: 0 8px;
-    border: 1px solid var(--v2-border);
+    border: 1px solid var(--ab-v2-secondary-btn-border-c);
     border-radius: 40px;
-    background: var(--v2-card-bg);
-    color: var(--v2-muted);
+    background: var(--ab-v2-secondary-btn-bg);
+    color: var(--ab-v2-secondary-btn-f-c);
     font-size: 13px;
     font-weight: 500;
     line-height: 22px;
@@ -334,7 +323,7 @@
 }
 
 .legal {
-    color: var(--v2-legal);
+    color: var(--ab-v2-legal-f-c);
     font-size: 11px;
     font-weight: 400;
     line-height: 14px;
@@ -361,8 +350,8 @@
     align-items: center;
     gap: 22px;
     padding: 16px 16px 20px;
-    background: var(--v2-card-bg);
-    border: 1px solid var(--v2-border);
+    background: var(--ab-v2-card-bg);
+    border: 1px solid var(--ab-v2-border-c);
     border-radius: 8px;
 }
 
@@ -444,14 +433,14 @@
     width: 16px;
     height: 16px;
     margin: 0;
-    border: 2px solid var(--v2-radio);
+    border: 2px solid var(--ab-v2-radio-border-c);
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
 }
 
 .radio:checked {
-    border-color: var(--v2-accent);
+    border-color: var(--ab-v2-radio-checked-c);
 }
 
 .radio:checked::after {
@@ -459,7 +448,7 @@
     position: absolute;
     inset: 2px;
     border-radius: 50%;
-    background: var(--v2-accent);
+    background: var(--ab-v2-radio-checked-c);
 }
 
 /* ---------- deal terms ---------- */
@@ -470,7 +459,7 @@
     box-sizing: border-box;
     padding: 16px 4px 16px 16px;
     overflow-y: scroll;
-    border: 1px solid var(--v2-border);
+    border: 1px solid var(--ab-v2-border-c);
     border-radius: 8px;
 }
 
@@ -482,7 +471,7 @@
     /* A 3px thumb inside an 11px track, so it sits 4px from the card's edge */
     border: 4px solid transparent;
     border-radius: 6px;
-    background: var(--v2-border);
+    background: var(--ab-v2-scrollbar-c);
     background-clip: content-box;
 }
 

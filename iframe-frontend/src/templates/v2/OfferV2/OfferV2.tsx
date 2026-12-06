@@ -208,7 +208,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                                                     width="20"
                                                     strokeWidth="4"
                                                     strokeWidthSecondary="4"
-                                                    color="#000000"
+                                                    color="currentColor"
                                                     secondaryColor=""
                                                 />
                                             </span>

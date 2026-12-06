@@ -1,5 +1,11 @@
 # @bringweb3/chrome-extension-kit
 
+## 1.10.1
+
+### Patch Changes
+
+- c66961b: Fetch `/domains` when the stored `originAllowlist` is missing, even while the domains cache is still fresh. After an update from a kit that never wrote the key, the portal iframe was ignored until the old cache expired (up to 48h).
+
 ## 1.10.0
 
 ### Minor Changes

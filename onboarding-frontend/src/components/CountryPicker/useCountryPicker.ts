@@ -12,6 +12,8 @@ export type PickStatus = 'idle' | 'saving' | 'failed'
 export const useCountryPicker = (onPick: PickCountry) => {
     const [open, setOpen] = useState(false)
     const [status, setStatus] = useState<PickStatus>('idle')
+    // The country being saved, named in the status line
+    const [pickedCode, setPickedCode] = useState<string>()
     // The button and the dropdown: a click anywhere else closes the dropdown
     const anchorRef = useRef<HTMLDivElement>(null)
     const buttonRef = useRef<HTMLButtonElement>(null)
@@ -34,6 +36,7 @@ export const useCountryPicker = (onPick: PickCountry) => {
         // One pick at a time: a second one would be stored on top of the first
         if (status === 'saving') return
         setStatus('saving')
+        setPickedCode(code)
         onPick(code, {
             onStored: () => {
                 setStatus('idle')
@@ -59,5 +62,5 @@ export const useCountryPicker = (onPick: PickCountry) => {
         return () => document.removeEventListener('pointerdown', onPointerDown)
     }, [open])
 
-    return { open, status, toggle, close, pick, anchorRef, buttonRef }
+    return { open, status, pickedCode, toggle, close, pick, anchorRef, buttonRef }
 }

@@ -531,6 +531,10 @@
 
 /* Appears only when the extension is slow to answer: a quick answer leaves before it shows */
 .country_saving {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-left: 14px;
     color: var(--ab-v2-muted-f-c);
     opacity: 0;
     animation: country-reveal 0s .4s forwards;
@@ -542,7 +546,31 @@
     }
 }
 
+.country_spinner {
+    flex: none;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--ab-v2-border-c);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: country-spin .8s linear infinite;
+}
+
+@keyframes country-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .country_spinner {
+        animation: none;
+    }
+}
+
 .country_error {
+    padding-left: 10px;
     color: var(--ab-v2-error-f-c);
 }
 

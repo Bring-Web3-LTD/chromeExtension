@@ -327,7 +327,7 @@
 .legal {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     color: var(--ab-v2-legal-f-c);
     font-size: 11px;
     font-weight: 400;
@@ -337,18 +337,11 @@
 
 /* "I declare [Country] is my country of residence", under the terms line */
 .country_line {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
     line-height: 13px;
 }
 
-.country_line_flag {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
+.country_btn {
+    font-weight: 600;
 }
 
 .link:disabled {

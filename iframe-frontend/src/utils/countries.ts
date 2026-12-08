@@ -82,9 +82,6 @@ export const countryLineName = (code: string): string => {
     return name.length > MAX_LINE_NAME_LENGTH ? ALPHA_3[code] ?? code : name
 }
 
-/** The flag image of a listed country. */
-export const countryFlag = (code: string): string | undefined => FLAG_URLS[code]
-
 export interface Country {
     code: string
     name: string

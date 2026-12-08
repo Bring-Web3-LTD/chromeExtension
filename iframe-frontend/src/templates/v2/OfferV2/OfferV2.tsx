@@ -11,7 +11,7 @@ import { useDialogRoot } from '../../../hooks/useDialogRoot'
 import { sendMessage, ACTIONS } from '../../../utils/sendMessage'
 import { getInitials } from '../../../utils/getInitials'
 import tokenLabel from '../../../utils/tokenLabel'
-import { countryFlag, countryLineName, countryName, isListedCountry } from '../../../utils/countries'
+import { countryLineName, countryName, isListedCountry } from '../../../utils/countries'
 import { assetForCountry } from '../../../utils/assetForCountry'
 import { setPickedCountry } from '../../../utils/activationCountry'
 import { storeKitCountry, type Stop } from '../../../utils/kitCountry'
@@ -307,18 +307,15 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                                     </div>
                                     {hasCountryLine ?
                                         <div id="offer-v2-country-line" className={styles.country_line}>
-                                            <img className={styles.country_line_flag} src={countryFlag(country)} alt="" width={14} height={14} />
-                                            <span>
-                                                I declare <button
-                                                    type="button"
-                                                    id="offer-v2-country-btn"
-                                                    className={styles.link}
-                                                    // Starts with what the line shows (it may be the 3-letter code), then the full name
-                                                    aria-label={`${countryLineName(country) === countryName(country) ? countryName(country) : `${countryLineName(country)}, ${countryName(country)}`}, change country of residence`}
-                                                    disabled={busy}
-                                                    onClick={() => openPanel('country')}
-                                                >{countryLineName(country)}</button> is my country of residence
-                                            </span>
+                                            I declare <button
+                                                type="button"
+                                                id="offer-v2-country-btn"
+                                                className={`${styles.link} ${styles.country_btn}`}
+                                                // Starts with what the line shows (it may be the 3-letter code), then the full name
+                                                aria-label={`${countryLineName(country) === countryName(country) ? countryName(country) : `${countryLineName(country)}, ${countryName(country)}`}, change country of residence`}
+                                                disabled={busy}
+                                                onClick={() => openPanel('country')}
+                                            >{countryLineName(country)}</button> is my country of residence
                                         </div>
                                         : null
                                     }

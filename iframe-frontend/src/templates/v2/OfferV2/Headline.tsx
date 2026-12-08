@@ -63,8 +63,14 @@ const Headline = ({ id, text }: Props) => {
         const headObserver = new MutationObserver(fit)
         headObserver.observe(document.head, { childList: true })
         document.fonts?.addEventListener('loadingdone', fit)
+        // The first fit can run while the iframe is still 1x1, before it opens to full size.
+        // The banner is watched, not the headline: fitting resizes the headline, which would
+        // re-trigger its own observer.
+        const resizeObserver = new ResizeObserver(fit)
+        resizeObserver.observe(el.parentElement ?? el)
 
         return () => {
+            resizeObserver.disconnect()
             headObserver.disconnect()
             document.fonts?.removeEventListener('loadingdone', fit)
         }

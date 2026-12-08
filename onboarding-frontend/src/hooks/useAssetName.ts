@@ -9,11 +9,13 @@ const NAMES: Record<string, string> = { PAXG: 'Gold' }
 // A URL without the asset list (an older backend, or a hand-made link): the old copy
 const FALLBACK = 'Gold'
 
-// The platform's assets in priority order arrive as query params on startUrl and embedUrl,
-// one each: `asset=PAXG:US` (only in those countries, comma-separated) or `asset=USDC`
-// (everywhere). Anyone can craft a link, so anything malformed is dropped: it is copy only.
+// The platform's assets in priority order arrive in one query param on startUrl and embedUrl,
+// `|`-separated: `PAXG:US` (only in those countries, comma-separated) or `USDC` (everywhere),
+// so `assets=PAXG:US|USDC`. One param because the CloudFront redirect in front of this app keeps
+// only the first value of a repeated one. Anyone can craft a link, so anything malformed is
+// dropped: it is copy only.
 const readAssets = (): Asset[] =>
-    new URLSearchParams(window.location.search).getAll('asset').flatMap((value): Asset[] => {
+    (new URLSearchParams(window.location.search).get('assets') ?? '').split('|').filter(Boolean).flatMap((value): Asset[] => {
         const [symbol, countries] = value.split(':')
         if (!/^[A-Z0-9]{2,10}$/.test(symbol)) return []
         if (countries === undefined) return [{ symbol, countries: null }]

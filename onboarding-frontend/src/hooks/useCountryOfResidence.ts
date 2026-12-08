@@ -11,6 +11,10 @@ export interface PickHandlers {
 
 export type PickCountry = (code: string, handlers: PickHandlers) => void
 
+// The read is repeated for about two seconds: past this, the page stops waiting for it
+// (an answer that comes later still sets the country)
+const SETTLE_WAIT_MS = 3000
+
 /**
  * The country of residence the extension stores, and a way to change it.
  * `country` is undefined until the extension answers, and stays so when it has none
@@ -20,6 +24,8 @@ export type PickCountry = (code: string, handlers: PickHandlers) => void
 export const useCountryOfResidence = () => {
     const [country, setCountry] = useState<string>()
     const [announcement, setAnnouncement] = useState('')
+    // The extension answered the read, or has stayed silent too long to wait for
+    const [settled, setSettled] = useState(false)
     // Once the user has picked, what was stored before the pick no longer matters
     const picked = useRef(false)
     // Questions still waiting for the extension's answer: dropped when the page goes
@@ -30,9 +36,12 @@ export const useCountryOfResidence = () => {
         const stopReading = readKitCountry(stored => {
             stops.delete(stopReading)
             if (!picked.current && isListedCountry(stored)) setCountry(stored)
+            setSettled(true)
         })
         stops.add(stopReading)
+        const giveUp = setTimeout(() => setSettled(true), SETTLE_WAIT_MS)
         return () => {
+            clearTimeout(giveUp)
             stops.forEach(stop => stop())
             stops.clear()
         }
@@ -62,5 +71,5 @@ export const useCountryOfResidence = () => {
         listening.current.add(stopStoring)
     }, [country])
 
-    return { country, pickCountry, announcement }
+    return { country, settled, pickCountry, announcement }
 }

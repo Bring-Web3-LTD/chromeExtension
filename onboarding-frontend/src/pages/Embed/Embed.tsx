@@ -1,4 +1,6 @@
 import { openRewards } from '../../utils/sendMessage.ts'
+import { useAssetName } from '../../hooks/useAssetName.ts'
+import { useCountryOfResidence } from '../../hooks/useCountryOfResidence.ts'
 import BrandBadge, { Brand } from '../../components/BrandBadge/BrandBadge.tsx'
 import styles from './styles.module.css'
 import goldBullion from '../../assets/gold-bullion.png'
@@ -28,13 +30,18 @@ const BRANDS: Brand[] = [
 ]
 
 const Embed = () => {
+    // No country line here, but the kit's content script runs in this frame too
+    const { country, settled } = useCountryOfResidence()
+    const assetName = useAssetName(country, settled)
     return (
         <main className={styles.frame}>
             <img className={styles.background} src={goldBullion} alt="" />
             <div className={styles.scrim} />
             <div className={styles.content}>
                 <p className={styles.offering}>Offering:</p>
-                <h1 className={styles.title}>Gold Cashback</h1>
+                <h1 className={styles.title}>
+                    <span style={assetName ? undefined : { visibility: 'hidden' }}>{assetName ?? 'Gold'}</span> Cashback
+                </h1>
                 <ul className={styles.brands} aria-label="Brands">
                     {BRANDS.map(brand => <BrandBadge key={brand.name} brand={brand} size="sm" />)}
                 </ul>

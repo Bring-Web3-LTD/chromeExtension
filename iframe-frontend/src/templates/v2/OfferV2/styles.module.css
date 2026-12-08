@@ -340,7 +340,8 @@
     line-height: 13px;
 }
 
-.country_btn {
+/* .link (below) resets the font with `font: inherit`: the two classes together win over it */
+.link.country_btn {
     font-weight: 600;
 }
 

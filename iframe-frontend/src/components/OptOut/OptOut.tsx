@@ -1,36 +1,12 @@
 import styles from './styles.module.css'
 import { sendMessage, ACTIONS } from '../../utils/sendMessage';
 import { useState, useCallback } from 'react';
-import { useAnalytics } from '../../hooks/useAnalytics';
 import { useRouteLoaderData } from 'react-router-dom';
 import toCapital from '../../utils/toCapital';
 import toCaseString from '../../utils/toCaseString';
-import isLegacyCapSdk from '../../utils/isLegacyCapSdk';
 import { useFocusPanel } from '../../hooks/useFocusPanel';
+import { useOptOut, websiteOptions, durationOptions, type OptOutOption as Option } from '../../hooks/useOptOut';
 import tokenLabel from '../../utils/tokenLabel';
-
-interface Option {
-    label: string
-    value: number | string | boolean
-    id: string
-}
-
-const websiteOptions: Option[] = [
-    { label: 'For this website', value: false, id: 'websiteOption0' },
-    { label: 'For all websites', value: true, id: 'websiteOption1' }
-]
-
-const durationOptions: Option[] = [
-    { label: '24 hours', value: 24 * 60 * 60 * 1000, id: 'durationOption0' },
-    { label: '30 days', value: 30 * 24 * 60 * 60 * 1000, id: 'durationOption1' },
-    { label: 'forever', value: 999999999999999, id: 'durationOption2' },
-]
-
-const dict = {
-    '24 hours': '24Hours',
-    '30 days': '30Days',
-    'forever': 'forever'
-}
 
 interface RadioGroupProps {
     title: string
@@ -71,29 +47,18 @@ const RadioGroup = ({ title, options, onChange, defaultOption }: RadioGroupProps
     )
 }
 
-interface Selection {
-    websites: Option
-    duration: Option
-}
-
 interface Props {
     onClose: () => void;
     onOpted?: () => void;
 }
 
 const OptOut = ({ onClose, onOpted }: Props) => {
-    const { cryptoSymbols, cryptoTokens, platformName, displayPlatformName, textMode, domain, verifiedMatch, name, version } = useRouteLoaderData('root') as LoaderData
+    const { cryptoSymbols, cryptoTokens, platformName, displayPlatformName, textMode } = useRouteLoaderData('root') as LoaderData
     const tokenName = tokenLabel({ cryptoSymbols, cryptoTokens })
-    const { sendAnalyticsEvent } = useAnalytics()
-    const [isOpted, setIsOpted] = useState(false)
+    const { selection, setSelection, isOpted, apply: handleOptOut } = useOptOut(onOpted)
 
     // Applying swaps the buttons out for the confirmation, so re-focus on that change too.
     useFocusPanel('opt-out-btn', isOpted)
-
-    const [selection, setSelection] = useState<Selection>({
-        websites: websiteOptions[0],
-        duration: durationOptions[0]
-    })
 
     const handleClose = useCallback((): void => {
         if (isOpted) {
@@ -102,35 +67,6 @@ const OptOut = ({ onClose, onOpted }: Props) => {
             onClose()
         }
     }, [isOpted, onClose])
-
-    const handleOptOut = () => {
-        if (isOpted) return
-        setIsOpted(true)
-        onOpted?.()
-        
-        const { websites, duration } = selection
-
-        // SDK < 1.8.0: clamp forever to 60d + tag 'a' - see isLegacyCapSdk
-        const isForeverSpecific = !websites.value && duration.label === 'forever' && isLegacyCapSdk(version)
-
-        const event = {
-            action: websites.value ? ACTIONS.OPT_OUT : ACTIONS.OPT_OUT_SPECIFIC,
-            time: isForeverSpecific ? 60 * 24 * 60 * 60 * 1000 : +duration.value,
-            domain: verifiedMatch?.match || domain,
-            isRegex: [verifiedMatch?.isRegex || false],
-            key: dict[duration.label as keyof typeof dict],
-            ...(isForeverSpecific ? { type: ['kdsa'] } : {})
-        }
-
-        sendMessage(event)
-        sendAnalyticsEvent(websites.value ? 'opt_out' : 'opt_out_specific', {
-            category: 'user_action',
-            action: 'click',
-            details: duration.label,
-            domain,
-            retailerName: name
-        })
-    }
 
     return (
         <div

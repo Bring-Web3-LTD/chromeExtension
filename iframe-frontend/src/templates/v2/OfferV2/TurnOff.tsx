@@ -90,7 +90,7 @@ const TurnOff = ({ onBack, onOpted }: Props) => {
             <div className={styles.header}>
                 <BackBtn id="opt-out-back-btn" onClick={onBack} />
             </div>
-            <div className={styles.content}>
+            <div className={`${styles.content} ${styles.content_fill}`}>
                 <div id="opt-out-card" className={styles.turn_off_card}>
                     <div className={styles.turn_off_text}>
                         <h1 id="opt-out-title" className={styles.turn_off_title}>Turn off cashback offers</h1>
@@ -116,7 +116,7 @@ const TurnOff = ({ onBack, onOpted }: Props) => {
                     </div>
                 </div>
             </div>
-            <div className={styles.footer}>
+            <div className={`${styles.footer} ${styles.footer_fixed}`}>
                 <button id="opt-out-apply-btn" className={styles.primary_btn} onClick={apply}>
                     Apply
                 </button>

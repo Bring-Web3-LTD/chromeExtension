@@ -110,7 +110,7 @@ const CountryPicker = ({ country, status, onPick, onBack }: Props) => {
             >
                 <div className={styles.country_text}>
                     <h2 id={titleId} className={styles.country_title}>Country of residence</h2>
-                    <p id={textId} className={styles.country_description}>Select the country you’re in now to see the assets available there.</p>
+                    <p id={textId} className={styles.country_description}>Select your country of residence to see the assets available there.</p>
                 </div>
 
                 <label htmlFor={inputId} className="sr-only">Search country</label>

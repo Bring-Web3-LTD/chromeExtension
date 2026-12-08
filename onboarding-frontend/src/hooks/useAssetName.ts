@@ -1,0 +1,38 @@
+interface Asset {
+    symbol: string
+    // The only countries it is allowed in; null: everywhere
+    countries: string[] | null
+}
+
+// The word the headline uses for an asset; other assets by their symbol
+const NAMES: Record<string, string> = { PAXG: 'Gold' }
+// A URL without the asset list (an older backend, or a hand-made link): the old copy
+const FALLBACK = 'Gold'
+
+// The platform's assets in priority order arrive as query params on startUrl and embedUrl,
+// one each: `asset=PAXG:US` (only in those countries, comma-separated) or `asset=USDC`
+// (everywhere). Anyone can craft a link, so anything malformed is dropped: it is copy only.
+const readAssets = (): Asset[] =>
+    new URLSearchParams(window.location.search).getAll('asset').flatMap((value): Asset[] => {
+        const [symbol, countries] = value.split(':')
+        if (!/^[A-Z0-9]{2,10}$/.test(symbol)) return []
+        if (countries === undefined) return [{ symbol, countries: null }]
+        const codes = countries.split(',')
+        return codes.every(code => /^[A-Z]{2}$/.test(code)) ? [{ symbol, countries: codes }] : []
+    })
+
+const ASSETS = readAssets()
+
+/**
+ * The name of the asset the user earns in `country`, their country of residence, as the
+ * backend picks it: the first of the platform's assets allowed there. With no country
+ * (none stored), only an asset allowed everywhere, the backend's rule for an unknown
+ * country. Undefined until the extension has answered (`settled`), so the page never
+ * shows one asset and then another; an extension that never answers leaves it hidden.
+ */
+export const useAssetName = (country: string | undefined, settled: boolean): string | undefined => {
+    if (!ASSETS.length) return FALLBACK
+    if (!settled) return undefined
+    const asset = ASSETS.find(a => !a.countries || (!!country && a.countries.includes(country)))
+    return asset ? NAMES[asset.symbol] ?? asset.symbol : FALLBACK
+}

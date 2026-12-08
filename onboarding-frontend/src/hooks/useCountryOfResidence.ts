@@ -20,6 +20,10 @@ export type PickCountry = (code: string, handlers: PickHandlers) => void
 export const useCountryOfResidence = () => {
     const [country, setCountry] = useState<string>()
     const [announcement, setAnnouncement] = useState('')
+    // The extension has answered the read (with or without a country), or stored a pick.
+    // No timeout: a silent extension must not count as "no country", or a late answer
+    // would switch what the page already shows.
+    const [settled, setSettled] = useState(false)
     // Once the user has picked, what was stored before the pick no longer matters
     const picked = useRef(false)
     // Questions still waiting for the extension's answer: dropped when the page goes
@@ -30,6 +34,7 @@ export const useCountryOfResidence = () => {
         const stopReading = readKitCountry(stored => {
             stops.delete(stopReading)
             if (!picked.current && isListedCountry(stored)) setCountry(stored)
+            setSettled(true)
         })
         stops.add(stopReading)
         return () => {
@@ -54,6 +59,7 @@ export const useCountryOfResidence = () => {
             if (!isListedCountry(stored)) return onFailed()
             // The line shows what the extension stored, not what was clicked
             setCountry(stored)
+            setSettled(true)
             setAnnouncement(`Country of residence set to ${countryName(stored)}`)
             onStored()
         }, () => {
@@ -62,5 +68,5 @@ export const useCountryOfResidence = () => {
         listening.current.add(stopStoring)
     }, [country])
 
-    return { country, pickCountry, announcement }
+    return { country, settled, pickCountry, announcement }
 }

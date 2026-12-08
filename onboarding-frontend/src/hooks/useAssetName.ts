@@ -28,7 +28,7 @@ const ASSETS = readAssets()
  * backend picks it: the first of the platform's assets allowed there. With no country
  * (none stored), only an asset allowed everywhere, the backend's rule for an unknown
  * country. Undefined until the extension has answered (`settled`), so the page never
- * shows one asset and then another.
+ * shows one asset and then another; an extension that never answers leaves it hidden.
  */
 export const useAssetName = (country: string | undefined, settled: boolean): string | undefined => {
     if (!ASSETS.length) return FALLBACK

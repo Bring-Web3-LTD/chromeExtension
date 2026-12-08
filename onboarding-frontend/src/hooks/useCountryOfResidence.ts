@@ -11,10 +11,6 @@ export interface PickHandlers {
 
 export type PickCountry = (code: string, handlers: PickHandlers) => void
 
-// The read is repeated for about two seconds: past this, the page stops waiting for it
-// (an answer that comes later still sets the country)
-const SETTLE_WAIT_MS = 3000
-
 /**
  * The country of residence the extension stores, and a way to change it.
  * `country` is undefined until the extension answers, and stays so when it has none
@@ -24,7 +20,9 @@ const SETTLE_WAIT_MS = 3000
 export const useCountryOfResidence = () => {
     const [country, setCountry] = useState<string>()
     const [announcement, setAnnouncement] = useState('')
-    // The extension answered the read, or has stayed silent too long to wait for
+    // The extension has answered the read (with or without a country), or stored a pick.
+    // No timeout: a silent extension must not count as "no country", or a late answer
+    // would switch what the page already shows.
     const [settled, setSettled] = useState(false)
     // Once the user has picked, what was stored before the pick no longer matters
     const picked = useRef(false)
@@ -39,9 +37,7 @@ export const useCountryOfResidence = () => {
             setSettled(true)
         })
         stops.add(stopReading)
-        const giveUp = setTimeout(() => setSettled(true), SETTLE_WAIT_MS)
         return () => {
-            clearTimeout(giveUp)
             stops.forEach(stop => stop())
             stops.clear()
         }
@@ -63,6 +59,7 @@ export const useCountryOfResidence = () => {
             if (!isListedCountry(stored)) return onFailed()
             // The line shows what the extension stored, not what was clicked
             setCountry(stored)
+            setSettled(true)
             setAnnouncement(`Country of residence set to ${countryName(stored)}`)
             onStored()
         }, () => {

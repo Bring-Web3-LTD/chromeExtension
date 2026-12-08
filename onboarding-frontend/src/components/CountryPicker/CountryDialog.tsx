@@ -38,7 +38,7 @@ const CountryDialog = ({ id, country, status, onPick, onClose }: Props) => {
         >
             <div className={styles.text}>
                 <h2 id={titleId} className={styles.title}>Country of residence</h2>
-                <p id={textId} className={styles.description}>Select your country of residence to see the assets available there.</p>
+                <p id={textId} className={styles.description}>Select your country of residence. It decides which asset your rewards are paid in.</p>
             </div>
 
             <label htmlFor={inputId} className="sr-only">Search country</label>

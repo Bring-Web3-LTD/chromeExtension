@@ -98,7 +98,12 @@
     color: var(--markdown-f-c);
 }
 
+/* A button that reads as a link in the running text */
 .externalLink {
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
     color: var(--markdown-f-c);
     text-decoration: underline;
     cursor: pointer;

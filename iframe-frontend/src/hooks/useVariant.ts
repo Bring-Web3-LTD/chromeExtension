@@ -9,3 +9,6 @@ export const useVariant = (testName: string): string | undefined => {
     const { testVariants } = useRouteLoaderData('root') as LoaderData
     return variantOf(testVariants, testName)
 }
+
+/** Whether the backend assigned this user the v2 popup design. */
+export const useIsPopupV2 = (): boolean => useVariant('eckorewards-popup-v2') === 'v2'

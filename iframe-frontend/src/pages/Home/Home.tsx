@@ -3,8 +3,9 @@ import { useRouteLoaderData } from 'react-router-dom'
 import Offer from '../../components/Offer/Offer'
 import Widget from '../../components/Widget/Widget'
 import OneStep from '../../templates/b/OneStep/OneStep'
+import OfferV2 from '../../templates/v2/OfferV2/OfferV2'
 import { sendMessage, ACTIONS } from '../../utils/sendMessage'
-import { useVariant } from '../../hooks/useVariant'
+import { useVariant, useIsPopupV2 } from '../../hooks/useVariant'
 import { getIframeStyle } from '../../utils/iframeStyles'
 import compareVersions from '../../utils/compareVersions'
 import parseTime from '../../utils/parseTime'
@@ -14,6 +15,7 @@ const THIRTY_MIN_MS = 30 * 60 * 1000
 const Home = () => {
   const { version, platformName, domain, iframeStyle: themeIframeStyle, zIndex, isWidgetEnabled } = useRouteLoaderData('root') as LoaderData
   const variant = useVariant('argent-onestep-v1')
+  const isPopupV2 = useIsPopupV2()
 
   // When the collapsed widget is shown it owns the iframe sizing (small badge, then
   // resize on expand), so skip the popup OPEN here to avoid clobbering it.
@@ -21,7 +23,7 @@ const Home = () => {
 
   useEffect(() => {
     if (showWidget) return
-    sendMessage({ action: ACTIONS.OPEN, style: getIframeStyle('popup', platformName, version, themeIframeStyle, zIndex) })
+    sendMessage({ action: ACTIONS.OPEN, style: getIframeStyle(isPopupV2 ? 'popupV2' : 'popup', platformName, version, themeIframeStyle, zIndex) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -40,6 +42,10 @@ const Home = () => {
 
   if (showWidget) {
     return <Widget closeFn={close} />
+  }
+
+  if (isPopupV2) {
+    return <OfferV2 closeFn={close} />
   }
 
   return (

@@ -277,6 +277,28 @@ export const themeNames = {
     tbOptOutConfirmFW: "--tb-opt-out-confirm-f-w",
     tbIconFilter: "--tb-icon-filter",
     tbBackIconFilter: "--tb-back-icon-filter",
+    // ──── AB v2 (the v2 activation popup) ────
+    abV2Bg: "--ab-v2-bg",
+    abV2BorderC: "--ab-v2-border-c",
+    abV2CardBg: "--ab-v2-card-bg",
+    abV2HeroBg: "--ab-v2-hero-bg",
+    abV2FieldBg: "--ab-v2-field-bg",
+    abV2FC: "--ab-v2-f-c",
+    abV2MutedFC: "--ab-v2-muted-f-c",
+    abV2LegalFC: "--ab-v2-legal-f-c",
+    abV2HeadlineFC: "--ab-v2-headline-f-c",
+    abV2HeadlineShadow: "--ab-v2-headline-shadow",
+    abV2LogoBg: "--ab-v2-logo-bg",
+    abV2LogoInitialsFC: "--ab-v2-logo-initials-f-c",
+    abV2PrimaryBtnBg: "--ab-v2-primary-btn-bg",
+    abV2PrimaryBtnFC: "--ab-v2-primary-btn-f-c",
+    abV2SecondaryBtnBg: "--ab-v2-secondary-btn-bg",
+    abV2SecondaryBtnFC: "--ab-v2-secondary-btn-f-c",
+    abV2SecondaryBtnBorderC: "--ab-v2-secondary-btn-border-c",
+    abV2RadioBorderC: "--ab-v2-radio-border-c",
+    abV2RadioCheckedC: "--ab-v2-radio-checked-c",
+    abV2ScrollbarC: "--ab-v2-scrollbar-c",
+    abV2CloseFC: "--ab-v2-close-f-c",
 } as const
 
 /** All valid theme keys (derived from themeNames) */

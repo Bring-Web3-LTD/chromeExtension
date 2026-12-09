@@ -125,13 +125,8 @@ const handleIframeMessages = ({ event, iframeEl, promptLogin, originAllowlist, o
             promptLogin()
             break;
         case ACTIONS.ACTIVATE:
-            // countryOfResidence: the country the popup showed; the background stores it on the first
-            // Activate. Only from the popup this extension injected: ACTIVATE is also relayed for
-            // other allowlisted frames (another extension's popup), which must not plant a country.
-            chrome.runtime.sendMessage({
-                action, from: "bringweb3", domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, platformName, quietDomainType, isRegex, followups,
-                ...(isOwnPopup(event, iframeEl) && { countryOfResidence: event.data.countryOfResidence })
-            })
+            // countryOfResidence: the country the popup showed; the background stores it on the first Activate
+            chrome.runtime.sendMessage({ action, from: "bringweb3", domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, platformName, quietDomainType, isRegex, followups, countryOfResidence: event.data.countryOfResidence })
             break;
         case ACTIONS.SET_COUNTRY_OF_RESIDENCE: {
             // The user picked a country in the popup. Only the popup this extension injected:

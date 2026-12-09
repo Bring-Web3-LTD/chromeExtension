@@ -254,5 +254,10 @@
     "abV2RadioBorderC": "#E1E6F5",
     "abV2RadioCheckedC": "#FFC800",
     "abV2ScrollbarC": "#404A8D",
-    "abV2CloseFC": "#FFFFFF"
+    "abV2CloseFC": "#FFFFFF",
+    "abV2InputBorderC": "#76768B",
+    "abV2PlaceholderFC": "#9999A6",
+    "abV2ErrorFC": "#FF9A9A",
+    "abV2OptionHoverBg": "#1A1E3E",
+    "abV2FlagPlaceholderBg": "#666673"
 }

@@ -299,6 +299,11 @@ export const themeNames = {
     abV2RadioCheckedC: "--ab-v2-radio-checked-c",
     abV2ScrollbarC: "--ab-v2-scrollbar-c",
     abV2CloseFC: "--ab-v2-close-f-c",
+    abV2InputBorderC: "--ab-v2-input-border-c",
+    abV2PlaceholderFC: "--ab-v2-placeholder-f-c",
+    abV2ErrorFC: "--ab-v2-error-f-c",
+    abV2OptionHoverBg: "--ab-v2-option-hover-bg",
+    abV2FlagPlaceholderBg: "--ab-v2-flag-placeholder-bg",
 } as const
 
 /** All valid theme keys (derived from themeNames) */

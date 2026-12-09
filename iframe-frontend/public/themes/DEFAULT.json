@@ -250,7 +250,12 @@
         "abV2RadioBorderC": "#9CA3AF",
         "abV2RadioCheckedC": "#7B9AEB",
         "abV2ScrollbarC": "#3A414B",
-        "abV2CloseFC": "#9CA3AF"
+        "abV2CloseFC": "#9CA3AF",
+        "abV2InputBorderC": "#6B7280",
+        "abV2PlaceholderFC": "#9CA3AF",
+        "abV2ErrorFC": "#FCA5A5",
+        "abV2OptionHoverBg": "#2A3038",
+        "abV2FlagPlaceholderBg": "#4B5563"
     },
     "light": {
         "fontUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
@@ -504,6 +509,11 @@
         "abV2RadioBorderC": "#6B7280",
         "abV2RadioCheckedC": "#3D5AEB",
         "abV2ScrollbarC": "rgba(138, 142, 148, 0.5)",
-        "abV2CloseFC": "#6B7280"
+        "abV2CloseFC": "#6B7280",
+        "abV2InputBorderC": "#6B7280",
+        "abV2PlaceholderFC": "#6B7280",
+        "abV2ErrorFC": "#B91C1C",
+        "abV2OptionHoverBg": "#E5E7EB",
+        "abV2FlagPlaceholderBg": "#D1D5DB"
     }
 }

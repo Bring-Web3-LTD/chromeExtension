@@ -325,11 +325,28 @@
 }
 
 .legal {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     color: var(--ab-v2-legal-f-c);
     font-size: 11px;
     font-weight: 400;
     line-height: 14px;
     text-align: center;
+}
+
+/* "I declare [Country] is my country of residence", under the terms line */
+.country_line {
+    line-height: 13px;
+}
+
+/* .link (below) resets the font with `font: inherit`: the two classes together win over it */
+.link.country_btn {
+    font-weight: 600;
+}
+
+.link:disabled {
+    cursor: default;
 }
 
 .link {
@@ -451,6 +468,146 @@
     inset: 2px;
     border-radius: 50%;
     background: var(--ab-v2-radio-checked-c);
+}
+
+/* ---------- country of residence ---------- */
+
+.country_panel {
+    gap: 16px;
+    padding-bottom: 16px;
+}
+
+.country_text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.country_title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 24px;
+}
+
+.country_description {
+    margin: 0;
+    color: var(--ab-v2-muted-f-c);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 16px;
+}
+
+.country_search {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--ab-v2-input-border-c);
+    border-radius: 8px;
+    background: none;
+    color: var(--ab-v2-f-c);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.country_search::placeholder {
+    color: var(--ab-v2-placeholder-f-c);
+    opacity: 1;
+}
+
+.popup .country_search:focus-visible {
+    outline-offset: -1px;
+}
+
+.country_saving,
+.country_error {
+    flex: none;
+    margin: 0;
+    font-size: 13px;
+    line-height: 16px;
+}
+
+/* Appears only when the extension is slow to answer: a quick answer leaves before it shows */
+.country_saving {
+    color: var(--ab-v2-muted-f-c);
+    opacity: 0;
+    animation: country-reveal 0s .4s forwards;
+}
+
+@keyframes country-reveal {
+    to {
+        opacity: 1;
+    }
+}
+
+.country_error {
+    color: var(--ab-v2-error-f-c);
+}
+
+.country_list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ab-v2-scrollbar-c) transparent;
+}
+
+.country_list[hidden] {
+    display: none;
+}
+
+.country_option {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 17px;
+    cursor: pointer;
+}
+
+.country_option:hover {
+    background: var(--ab-v2-option-hover-bg);
+}
+
+/* The keyboard's highlight: focus itself stays in the search field */
+.country_option[aria-selected='true'] {
+    background: var(--ab-v2-option-hover-bg);
+    outline: 2px solid var(--ab-v2-f-c);
+    outline-offset: -2px;
+}
+
+/* The gray shows until the flag has loaded */
+.country_flag {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--ab-v2-flag-placeholder-bg);
+}
+
+.country_name {
+    flex: 1;
+    min-width: 0;
+}
+
+.country_empty {
+    margin: 0;
+    padding: 8px 10px;
+    color: var(--ab-v2-muted-f-c);
+    font-size: 14px;
 }
 
 /* ---------- deal terms ---------- */

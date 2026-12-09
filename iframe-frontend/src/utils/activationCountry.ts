@@ -17,6 +17,15 @@ export const setActivationCountry = (info: { platformType?: string | null, count
     declared = info.countryDeclared === true
 }
 
+/**
+ * The user picked a country in the popup and the extension stored it: the offer is now made
+ * for that country, and it is declared, so Activate has nothing left to declare.
+ */
+export const setPickedCountry = (code: string) => {
+    country = code
+    declared = true
+}
+
 export const activationCountry = (): string | undefined => country
 
 export const declarationCountry = (): string | undefined => declared ? undefined : country

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import NotFound from '../NotFound.tsx'
-import GeoBlock from '../../components/GeoBlock/GeoBlock.tsx'
 import OpenOnDesktop from '../../components/OpenOnDesktop/OpenOnDesktop.tsx'
 import { API_ENDPOINT, API_KEY, ONBOARDING_KEY, REDIRECT_HOSTS } from '../../config.ts'
 
@@ -11,8 +10,8 @@ import { API_ENDPOINT, API_KEY, ONBOARDING_KEY, REDIRECT_HOSTS } from '../../con
 // campaign and click the visitor came from, then send them on to the store. After
 // install the extension kit opens this origin again and reads the values back.
 //
-// An unknown, paused or non-extension campaign, or any failure, shows the 404. A
-// campaign whose platform is not live in the visitor's country shows the not-live screen.
+// An unknown, paused or non-extension campaign, or any failure, shows the 404. Every
+// country goes to the store: the country check comes after onboarding (portal, popups).
 // Phones and tablets get the "open on desktop" screen instead of the store.
 const CAMPAIGN_ID_RE = /^[0-9A-Za-z]{5}$/
 
@@ -45,8 +44,6 @@ const resolveStoreUrl = async (campaignId: string, clickId: string | null, signa
     })
     if (!res.ok) throw new Error(`campaign resolve failed: ${res.status}`)
     const body = await res.json()
-    // Not live in the visitor's country (TODO#802): no store URL, the not-live screen instead
-    if (body?.isCountryAvailable === false) return null
     const url = storeUrl(body?.storeUrl)
     if (!url) throw new Error('campaign has no store page')
     return url
@@ -56,7 +53,6 @@ const Go = () => {
     const { campaignId = '' } = useParams()
     const clickId = new URLSearchParams(window.location.search).get('cid')
     const [failed, setFailed] = useState(!CAMPAIGN_ID_RE.test(campaignId))
-    const [geoBlocked, setGeoBlocked] = useState(false)
     const [openOnDesktop, setOpenOnDesktop] = useState(false)
 
     useEffect(() => {
@@ -66,10 +62,6 @@ const Go = () => {
         const controller = new AbortController()
         resolveStoreUrl(campaignId, clickId, controller.signal)
             .then((url) => {
-                if (!url) {
-                    setGeoBlocked(true)
-                    return
-                }
                 // No store and no saved click: the link the visitor copies carries both to desktop
                 if (isMobileDevice()) {
                     setOpenOnDesktop(true)
@@ -97,7 +89,7 @@ const Go = () => {
     // empty page after a failed resolve is announced to screen readers
     return (
         <div aria-live="polite">
-            {failed ? <NotFound /> : geoBlocked ? <GeoBlock /> : openOnDesktop ? <OpenOnDesktop /> : null}
+            {failed ? <NotFound /> : openOnDesktop ? <OpenOnDesktop /> : null}
         </div>
     )
 }

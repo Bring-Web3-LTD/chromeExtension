@@ -1,6 +1,7 @@
 import storage from "../storage/storage.js";
 import { logger } from "../logger.js";
 import { DAY_MS } from "../constants.js";
+import { COUNTRY_ACTIONS, relayCountryOfResidence } from "./countryOfResidence.js";
 
 const ACTIONS = {
     OPEN_CASHBACK_PAGE: 'OPEN_CASHBACK_PAGE',
@@ -70,6 +71,11 @@ export const initOnboardingContentScript = async ({ onWalletClick }: OnboardingC
         // Another extension with our kit may run on the same welcome page.
         if (extensionId !== chrome.runtime.id) {
             logger.debug(`[onboarding-msg] Ignored — event from another extension`, { action, extensionId })
+            return
+        }
+
+        if (COUNTRY_ACTIONS.includes(action)) {
+            relayCountryOfResidence(e.data, 'onboarding')
             return
         }
 

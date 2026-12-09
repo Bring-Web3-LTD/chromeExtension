@@ -114,6 +114,13 @@ On a rewards platform (an extension with no wallet), the portal identifies the u
 id the kit created at install: it posts `GET_USER_ID` to its own window and the kit answers
 with `USER_ID`. Nothing to set in the extension either.
 
+A rewards platform also has the user's country of residence: it decides which asset their
+rewards are paid in. The kit keeps it in the extension's storage (the country the user is
+detected in at install, then whatever they pick) and sends it as `countryOfResidence` on
+every request. The welcome page and the portal read it and send the user's pick by posting
+`GET_COUNTRY_OF_RESIDENCE` / `SET_COUNTRY_OF_RESIDENCE` to their own window; the kit answers
+with `COUNTRY_OF_RESIDENCE`. Nothing to set in the extension.
+
 ### Onboarding (optional)
 Opt-in. On first install the kit opens Bring's welcome page in a tab, and if the user came
 from a Bring campaign (they passed through our page on the way to the Chrome Web Store),

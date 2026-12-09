@@ -59,6 +59,13 @@ interface BringEvent {
         quietDomainType?: string, 
         isRegex?: boolean | boolean[]
         followups?: Followup[]
+        // ACTIVATE: the country the popup showed in its country line.
+        // SET_COUNTRY_OF_RESIDENCE: the country the user picked.
+        countryOfResidence?: string
+        // SET_COUNTRY_OF_RESIDENCE: the country the line showed before the pick
+        shownCountry?: string
+        // SET_COUNTRY_OF_RESIDENCE: echoed back in the answer
+        requestId?: string
     }
 }
 type ScaleOptions = 'w' | 'h' | 'n'

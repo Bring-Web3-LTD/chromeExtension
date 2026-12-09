@@ -1,6 +1,9 @@
 import { ACTIONS, sendMessage, openRewards } from '../../utils/sendMessage.ts'
 import { legalUrl } from '../../utils/legalUrl.ts'
+import { useCountryOfResidence } from '../../hooks/useCountryOfResidence.ts'
+import { useAssetName } from '../../hooks/useAssetName.ts'
 import BrandBadge, { Brand } from '../../components/BrandBadge/BrandBadge.tsx'
+import CountryPicker from '../../components/CountryPicker/CountryPicker.tsx'
 import styles from './styles.module.css'
 import goldBullion from '../../assets/gold-bullion.png'
 import levisBadge from '../../assets/levis-badge.svg'
@@ -56,6 +59,8 @@ const NewTab = () => <span className="sr-only"> (opens in a new tab)</span>
 const Start = () => {
     const termsUrl = legalUrl('bringTou')
     const privacyUrl = legalUrl('privacyPolicy')
+    const { country, settled, pickCountry, announcement } = useCountryOfResidence()
+    const assetName = useAssetName(country, settled)
 
     return (
         <div className={styles.page}>
@@ -79,17 +84,25 @@ const Start = () => {
             <main className={styles.content}>
                 <p className={styles.offering}>Offering:</p>
                 <h1 className={styles.headline}>
-                    <span className={styles.gold}>Gold</span> cashback from<br />thousands of brands
+                    {/* Hidden, holding its place, until the asset is known: no "Gold" flashing for USDC users */}
+                    <span className={styles.gold} style={assetName ? undefined : { visibility: 'hidden' }}>{assetName ?? 'Gold'}</span> cashback from<br />thousands of brands
                 </h1>
                 <ul className={styles.brands} aria-label="Brands">
                     {BRANDS.map(brand => <BrandBadge key={brand.name} brand={brand} size="lg" />)}
                 </ul>
                 <button type="button" className={styles.portal} onClick={openRewards}>Go to Rewards</button>
-                {termsUrl &&
-                    <p className={styles.terms}>
-                        By continuing you agree to the <a href={termsUrl} target="_blank" rel="noopener noreferrer">Terms of Use<NewTab /></a>
-                    </p>
-                }
+                <div className={styles.legal}>
+                    {termsUrl &&
+                        <>
+                            <p className={styles.terms}>
+                                By continuing you agree to the <a href={termsUrl} target="_blank" rel="noopener noreferrer">Terms of Use<NewTab /></a>
+                            </p>
+                            <span aria-hidden="true">·</span>
+                        </>
+                    }
+                    <CountryPicker country={country} onPick={pickCountry} />
+                </div>
+                <p className="sr-only" role="status">{announcement}</p>
             </main>
 
             <footer className={styles.footer}>

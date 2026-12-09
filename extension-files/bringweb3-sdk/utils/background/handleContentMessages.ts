@@ -11,6 +11,12 @@ import { updateCache } from "./updateCache"
 import { logger } from "../logger"
 import { DAY_MS } from "../constants"
 import { formatUntil } from "./timestampRange"
+import { changeCountryOfResidence, getCountryOfResidence, initCountryOfResidence } from "./countryOfResidence"
+
+// Never blocks or fails the activation it rides on
+const storeFirstCountry = (country: unknown) => {
+    initCountryOfResidence(country).catch(error => logger.warn('failed to store the country of residence', { error }))
+}
 
 // '24Hours' | '30Days' | 'forever' when the popup sent its preset label; the day count
 // covers the keyless callers (e.g. setTurnOff, whose 'forever' is MAX_SAFE_INTEGER).
@@ -39,12 +45,16 @@ const handleContentMessages = (ready: Promise<unknown>, cashbackPagePath: string
         switch (action) {
             case 'ACTIVATE': {
                 const { domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, quietDomainType, isRegex } = request
+                // The first Activate declares the country the popup showed, when none is stored yet.
+                // Only our own popup: another extension's ACTIVATE also lands here.
+                if (extensionId === chrome.runtime.id) storeFirstCountry(request.countryOfResidence)
                 handleActivate(domain, extensionId, source, cashbackPagePath, showNotifications, quietDomainType, isRegex, time, sender.tab?.id, iframeUrl, token, flowId, redirectUrl)
                     .then(() => sendResponse());
                 return true;
             }
             case 'PORTAL_ACTIVATE': {
                 const { domain, extensionId, time, iframeUrl, token, flowId, type, isRegex } = request
+                if (extensionId === chrome.runtime.id) storeFirstCountry(request.countryOfResidence)
                 handleActivate(domain, extensionId, source, cashbackPagePath, showNotifications,type, isRegex, time, sender.tab?.id, iframeUrl, token, flowId)
                     .then(() => sendResponse());
                 return true;
@@ -101,6 +111,27 @@ const handleContentMessages = (ready: Promise<unknown>, cashbackPagePath: string
                     .then(userId => sendResponse({ userId }))
                     .catch(error => {
                         logger.error('failed to resolve user id', { error })
+                        sendResponse({})
+                    })
+                return true;
+            }
+            case 'GET_COUNTRY_OF_RESIDENCE': {
+                // The welcome page and the portal keep nothing themselves: they show what is stored here.
+                getCountryOfResidence()
+                    .then(countryOfResidence => sendResponse({ countryOfResidence }))
+                    .catch(error => {
+                        logger.error('failed to read the country of residence', { error })
+                        sendResponse({})
+                    })
+                return true;
+            }
+            case 'SET_COUNTRY_OF_RESIDENCE': {
+                // The user picked a country. `shownCountry`: what their country line showed before.
+                const { countryOfResidence, shownCountry } = request
+                changeCountryOfResidence(countryOfResidence, shownCountry)
+                    .then(stored => sendResponse({ countryOfResidence: stored }))
+                    .catch(error => {
+                        logger.error('failed to store the country of residence', { error })
                         sendResponse({})
                     })
                 return true;

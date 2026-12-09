@@ -85,6 +85,25 @@ declare global {
         iframeStyle?: Record<string, string>
         platformType?: 'integrated' | 'rewards' | null
         surface?: 'extension' | 'webpage' | null
+        /** The country the user's asset was picked by: the one they declared,
+         *  or the detected one until they do. Null when neither is known. */
+        countryOfResidence?: string | null
+        /** True when countryOfResidence is the one the user declared, false when detected */
+        countryDeclared?: boolean
+        /** Rewards platforms, AB popup: every asset the user could earn in, in priority order,
+         *  so the popup shows the asset of a country picked in it. Absent elsewhere. */
+        assetChoices?: AssetChoice[]
+        /** The onboarding campaign's asset, which wins wherever it is allowed */
+        campaignSymbol?: string | null
+    }
+
+    interface AssetChoice {
+        symbol: string
+        displayName: string | null
+        /** The only countries it is allowed in; null: everywhere */
+        countries: string[] | null
+        /** The offer's headline for this asset */
+        offerText: string
     }
 
     interface ActivatedData extends Omit<Info, 'displayName'> {
@@ -115,6 +134,8 @@ declare global {
         type?: string | string[], 
         isRegex?: boolean | boolean[]
         followups?: any[]
+        /** ACTIVATE on a rewards platform: the country the offer was made for */
+        countryOfResidence?: string
     }
 
     interface AnalyticsContextType {

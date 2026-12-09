@@ -1,6 +1,9 @@
 import React from 'react'
 import { STYLES, MARKERS, MarkerType } from './parseOfferText.types'
 
+/** Renders a run of plain text (the text between and inside markers). */
+export type RenderPlainText = (text: string) => React.ReactNode
+
 /**
  * Parses offer text with nested formatting markers:
  * - <text> = highlighted (uses --details-amount-f-c color)
@@ -18,14 +21,15 @@ import { STYLES, MARKERS, MarkerType } from './parseOfferText.types'
  * - "ADA" in italic
  * 
  * @param text - The text to parse with markers
+ * @param renderPlainText - Optional renderer for the plain text runs (default: as is)
  * @returns JSX element with formatted text, or null if no text
  */
-const parseOfferText = (text: string | undefined): React.ReactNode => {
+const parseOfferText = (text: string | undefined, renderPlainText?: RenderPlainText): React.ReactNode => {
     if (!text) return null
 
     try {
         const keyCounter = { value: 0 } // Object wrapper for pass-by-reference
-        return parseText(text, keyCounter)
+        return parseText(text, keyCounter, renderPlainText)
     } catch (error) {
         console.error('Error parsing offer text:', error)
         return text // Fallback to plain text on error
@@ -78,11 +82,11 @@ function findFirstMarker(text: string): {
 /**
  * Recursively parses text, applying styles for each marker found
  */
-function parseText(text: string, keyCounter: { value: number }): React.ReactNode {
+function parseText(text: string, keyCounter: { value: number }, renderPlainText?: RenderPlainText): React.ReactNode {
     const marker = findFirstMarker(text)
 
     if (!marker) {
-        return text // No markers found
+        return renderPlainText ? renderPlainText(text) : text // No markers found
     }
 
     const before = text.substring(0, marker.startIdx)
@@ -90,11 +94,11 @@ function parseText(text: string, keyCounter: { value: number }): React.ReactNode
 
     return (
         <>
-            {before && parseText(before, keyCounter)}
+            {before && parseText(before, keyCounter, renderPlainText)}
             <span key={`m${keyCounter.value++}`} style={STYLES[marker.type]}>
-                {parseText(marker.content, keyCounter)}
+                {parseText(marker.content, keyCounter, renderPlainText)}
             </span>
-            {after && parseText(after, keyCounter)}
+            {after && parseText(after, keyCounter, renderPlainText)}
         </>
     )
 }

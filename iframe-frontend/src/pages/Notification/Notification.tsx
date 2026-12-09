@@ -33,10 +33,14 @@ interface NotificationTextProps {
     minWidth?: string
 }
 
+// The amounts per asset, as one line: "0.0004 PAXG + 2.10 USDC". A user can hold
+// more than one asset (they earned in one country, then moved), and each of them
+// is shown: showing only the first would hide a reward. Null when there is none.
 const parseObj = (obj: { [key: string]: number } | null) => {
-    if (!obj) return obj
+    const entries = obj ? Object.entries(obj) : []
+    if (!entries.length) return null
 
-    return Object.entries(obj).map(([key, value]) => ({ symbol: key, amount: value }))[0]
+    return { text: entries.map(([symbol, amount]) => `${amount} ${symbol}`).join(' + ') }
 }
 
 const NotificationText = (props: NotificationTextProps) => {
@@ -52,20 +56,20 @@ const NotificationText = (props: NotificationTextProps) => {
             <div id="notification-details-top" className={`${styles.notification_details} ${styles.no_wallet_notification_details}`}>
                 {_new ?
                     <div id="notification-earned">
-                        Just earned:{isJustNew ? <br /> : ' '}<span className={`${isJustNew ? styles.bold : ''}`}>{_new.amount} {_new.symbol}</span>
+                        Just earned:{isJustNew ? <br /> : ' '}<span className={`${isJustNew ? styles.bold : ''}`}>{_new.text}</span>
                     </div>
                     : null}
                 {
                     props.expiredAt ?
                         <>
                             {_claimable ?
-                                <div id="notification-claimable" className={styles.bold} >Claimable:{isJustClaimable ? <br /> : ' '}{_claimable.amount} {_claimable.symbol}</div>
+                                <div id="notification-claimable" className={styles.bold} >Claimable:{isJustClaimable ? <br /> : ' '}{_claimable.text}</div>
                                 : null}
                         </>
                         :
                         <>
                             {_total ?
-                                <div id="notification-total" className={styles.bold} >Total: {_total?.amount} {_total?.symbol}</div>
+                                <div id="notification-total" className={styles.bold} >Total: {_total.text}</div>
                                 : null}
                         </>
                 }

@@ -5,6 +5,7 @@ import { contentScriptCleanup } from "./cleanupManager"
 import { getInjectedIframeOrigin } from "./injectIFrame"
 import { isAllowedOrigin } from "../originAllowlist"
 import { logger } from "../logger"
+import { relayCountryOfResidence } from "./countryOfResidence"
 
 interface Props {
     event: BringEvent
@@ -25,6 +26,8 @@ const ACTIONS = {
     ERASE_NOTIFICATION: 'ERASE_NOTIFICATION',
     OPEN_CASHBACK_PAGE: 'OPEN_CASHBACK_PAGE',
     STOP_REMINDERS: 'STOP_REMINDERS',
+    // The popup's country picker: stores the pick and answers the popup with it
+    SET_COUNTRY_OF_RESIDENCE: 'SET_COUNTRY_OF_RESIDENCE',
     // Host page -> iframe only.
     FOCUS_SURFACE: 'FOCUS_SURFACE'
 }
@@ -46,6 +49,12 @@ const canTakeFocus = () => {
 // user had just tabbed to. Keyed on the element, so a re-injected surface (SPA navigation,
 // self-heal, bfcache restore) is a new iframe and gets its own hand-off.
 let focusedIframe: IFrame = null
+
+// The message came from the popup iframe this extension injected: its window and its origin,
+// both set by the browser. Stricter than the relay's own gate, which also lets allowlisted
+// origins through.
+const isOwnPopup = (event: BringEvent, iframeEl: IFrame): boolean =>
+    !!iframeEl?.contentWindow && event.source === iframeEl.contentWindow && event.origin === getInjectedIframeOrigin()
 
 // Handled entirely in the content script — these never reach the background,
 const LOCAL_ACTIONS = [ACTIONS.OPEN, ACTIONS.ADD_KEYFRAMES, ACTIONS.PROMPT_LOGIN]
@@ -116,8 +125,21 @@ const handleIframeMessages = ({ event, iframeEl, promptLogin, originAllowlist, o
             promptLogin()
             break;
         case ACTIONS.ACTIVATE:
-            chrome.runtime.sendMessage({ action, from: "bringweb3", domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, platformName, quietDomainType, isRegex, followups })
+            // countryOfResidence: the country the popup showed; the background stores it on the first Activate
+            chrome.runtime.sendMessage({ action, from: "bringweb3", domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, platformName, quietDomainType, isRegex, followups, countryOfResidence: event.data.countryOfResidence })
             break;
+        case ACTIONS.SET_COUNTRY_OF_RESIDENCE: {
+            // The user picked a country in the popup. Only the popup this extension injected:
+            // the country decides the asset the user earns in.
+            if (!isOwnPopup(event, iframeEl)) {
+                logger.warn(`[popup-msg] Ignored — country pick from a frame we did not inject`, { origin: event.origin })
+                break
+            }
+            // isOwnPopup checked both: the window is our iframe's, the origin the one we injected
+            const popupWindow = iframeEl!.contentWindow!
+            relayCountryOfResidence(event.data, 'popup', answer => popupWindow.postMessage(answer, event.origin))
+            break;
+        }
         case ACTIONS.OPT_OUT:
             // domain/key aren't used by the opt-out itself — they're forwarded so the
             // background can log which retailer the user was on and which preset they picked.

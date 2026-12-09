@@ -47,6 +47,12 @@ const canTakeFocus = () => {
 // self-heal, bfcache restore) is a new iframe and gets its own hand-off.
 let focusedIframe: IFrame = null
 
+// The message came from the popup iframe this extension injected: its window and its origin,
+// both set by the browser. Stricter than the relay's own gate, which also lets allowlisted
+// origins through.
+const isOwnPopup = (event: BringEvent, iframeEl: IFrame): boolean =>
+    !!iframeEl?.contentWindow && event.source === iframeEl.contentWindow && event.origin === getInjectedIframeOrigin()
+
 // Handled entirely in the content script — these never reach the background,
 const LOCAL_ACTIONS = [ACTIONS.OPEN, ACTIONS.ADD_KEYFRAMES, ACTIONS.PROMPT_LOGIN]
 
@@ -116,8 +122,13 @@ const handleIframeMessages = ({ event, iframeEl, promptLogin, originAllowlist, o
             promptLogin()
             break;
         case ACTIONS.ACTIVATE:
-            // countryOfResidence: the country the popup showed; the background stores it on the first Activate
-            chrome.runtime.sendMessage({ action, from: "bringweb3", domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, platformName, quietDomainType, isRegex, followups, countryOfResidence: event.data.countryOfResidence })
+            // countryOfResidence: the country the popup showed; the background stores it on the first
+            // Activate. Only from the popup this extension injected: ACTIVATE is also relayed for
+            // other allowlisted frames (another extension's popup), which must not plant a country.
+            chrome.runtime.sendMessage({
+                action, from: "bringweb3", domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, platformName, quietDomainType, isRegex, followups,
+                ...(isOwnPopup(event, iframeEl) && { countryOfResidence: event.data.countryOfResidence })
+            })
             break;
         case ACTIONS.OPT_OUT:
             // domain/key aren't used by the opt-out itself — they're forwarded so the

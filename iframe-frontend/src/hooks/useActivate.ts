@@ -7,6 +7,7 @@ import { useActivationPayload } from './useActivationPayload'
 import { sendMessage, ACTIONS } from '../utils/sendMessage'
 import parseTime from '../utils/parseTime'
 import { ACTIVATE_QUIET_TIME } from '../config'
+import { declarationCountry } from '../utils/activationCountry'
 
 /**
  * The popup's activation: calls /activate, then hands the redirect to the extension.
@@ -67,7 +68,8 @@ export const useActivate = (isDemo = false) => {
             flowId,
             platformName,
             quietDomainType: 'kds',
-            followups
+            followups,
+            countryOfResidence: declarationCountry()
         })
 
         sendAnalyticsEvent('retailer_shop', {

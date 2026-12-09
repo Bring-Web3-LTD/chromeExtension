@@ -116,7 +116,8 @@ const handleIframeMessages = ({ event, iframeEl, promptLogin, originAllowlist, o
             promptLogin()
             break;
         case ACTIONS.ACTIVATE:
-            chrome.runtime.sendMessage({ action, from: "bringweb3", domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, platformName, quietDomainType, isRegex, followups })
+            // countryOfResidence: the country the popup showed; the background stores it on the first Activate
+            chrome.runtime.sendMessage({ action, from: "bringweb3", domain, extensionId, time, redirectUrl, iframeUrl, token, flowId, platformName, quietDomainType, isRegex, followups, countryOfResidence: event.data.countryOfResidence })
             break;
         case ACTIONS.OPT_OUT:
             // domain/key aren't used by the opt-out itself — they're forwarded so the

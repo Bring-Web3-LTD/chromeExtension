@@ -85,6 +85,11 @@ declare global {
         iframeStyle?: Record<string, string>
         platformType?: 'integrated' | 'rewards' | null
         surface?: 'extension' | 'webpage' | null
+        /** The country the user's asset was picked by: the one they declared,
+         *  or the detected one until they do. Null when neither is known. */
+        countryOfResidence?: string | null
+        /** True when countryOfResidence is the one the user declared, false when detected */
+        countryDeclared?: boolean
     }
 
     interface ActivatedData extends Omit<Info, 'displayName'> {
@@ -115,6 +120,8 @@ declare global {
         type?: string | string[], 
         isRegex?: boolean | boolean[]
         followups?: any[]
+        /** ACTIVATE on a rewards platform: the country the offer was made for */
+        countryOfResidence?: string
     }
 
     interface AnalyticsContextType {

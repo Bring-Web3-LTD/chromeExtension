@@ -1,6 +1,7 @@
 import apiRequest from "../api/apiRequest"
 import storage from "../storage/storage"
 import getUserId from "./getUserId"
+import { initCountryOfResidence } from "./countryOfResidence"
 import { logger } from "../logger"
 
 const REQUEST_TIMEOUT = 30000
@@ -13,6 +14,8 @@ interface OnboardingConfig {
     origin?: string
     startUrl?: string
     embedUrl?: string
+    // The detected country of the request; rewards platforms only
+    country?: string
 }
 
 interface OnboardingClick {
@@ -26,6 +29,10 @@ interface OnboardingClick {
 const fetchOnboardingConfig = async (): Promise<OnboardingConfig> => {
     const res = await apiRequest({ path: '/onboarding/config', method: 'GET', timeout: REQUEST_TIMEOUT })
     if (res?.status !== 200) throw new Error(`onboarding config failed: ${res?.status ?? 'no status'}`)
+    // The user's country of residence starts as the country they are detected in, here, before
+    // the welcome page shows it. A stored country is never replaced.
+    await initCountryOfResidence(res.country)
+        .catch(error => logger.warn(`[onboarding] Failed to store the country of residence`, { error }))
     return res
 }
 

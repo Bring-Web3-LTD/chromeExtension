@@ -18,6 +18,7 @@ import formatCashback from "../../../utils/formatCashback"
 import injectCashback from "../../../utils/injectCashback"
 import splitStringWithDots from "../../../utils/splitStringWithDots"
 import { sendMessage, ACTIONS } from "../../../utils/sendMessage"
+import { declarationCountry } from "../../../utils/activationCountry"
 import { ACTIVATE_QUIET_TIME, ENV } from "../../../config"
 import parseTime from '../../../utils/parseTime'
 import { useActivationPayload } from "../../../hooks/useActivationPayload"
@@ -121,7 +122,7 @@ const OneStep = () => {
             return
         }
 
-        sendMessage({ action: ACTIONS.ACTIVATE, url, domain, time: parseTime(ACTIVATE_QUIET_TIME, version), redirectUrl, quietDomainType: 'kds' })
+        sendMessage({ action: ACTIONS.ACTIVATE, url, domain, time: parseTime(ACTIVATE_QUIET_TIME, version), redirectUrl, quietDomainType: 'kds', countryOfResidence: declarationCountry() })
         sendAnalyticsEvent('retailer_shop', {
             category: 'user_action',
             action: 'click',

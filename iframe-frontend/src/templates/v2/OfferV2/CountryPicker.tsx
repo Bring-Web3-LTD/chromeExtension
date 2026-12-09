@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import styles from './styles.module.css'
 import { useFocusPanel } from '../../../hooks/useFocusPanel'
-import { searchCountries } from '../../../utils/countries'
+import { countryName, searchCountries } from '../../../utils/countries'
 import BackBtn from './BackBtn'
 
 // saving: a pick is out, waiting for the extension. failed: it was not stored.
@@ -11,6 +11,8 @@ interface Props {
     /** The country the line shows now, marked in the list */
     country: string
     status: PickStatus
+    /** The country being saved, named in the status line */
+    pickingCode?: string
     onPick: (code: string) => void
     onBack: () => void
 }
@@ -19,7 +21,7 @@ interface Props {
  * The country of residence list, a state of the popup with Back. Focus stays in the search
  * field: the arrows move a highlight through the list and Enter picks it. Escape goes back.
  */
-const CountryPicker = ({ country, status, onPick, onBack }: Props) => {
+const CountryPicker = ({ country, status, pickingCode, onPick, onBack }: Props) => {
     useFocusPanel('offer-v2-country-btn')
     const [query, setQuery] = useState('')
     // -1: nothing highlighted yet (the list as it opens)
@@ -133,8 +135,13 @@ const CountryPicker = ({ country, status, onPick, onBack }: Props) => {
                     onKeyDown={onKeyDown}
                 />
 
-                {status === 'saving' && <p className={styles.country_saving} role="status">Saving your country...</p>}
-                {status === 'failed' && <p className={styles.country_error} role="alert">Not saved. Please try again.</p>}
+                {status === 'saving' &&
+                    <p className={styles.country_saving} role="status">
+                        <span className={styles.country_spinner} aria-hidden="true" />
+                        Saving {pickingCode ? countryName(pickingCode) : 'your country'}...
+                    </p>
+                }
+                {status === 'failed' && <p className={styles.country_error} role="alert">Couldn't save your country. Please try again.</p>}
 
                 <ul
                     ref={listRef}

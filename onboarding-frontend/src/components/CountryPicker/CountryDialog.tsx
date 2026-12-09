@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { countryName } from '../../utils/countries.ts'
 import { useCountryList } from './useCountryList.ts'
 import { PickStatus } from './useCountryPicker.ts'
 import styles from './styles.module.css'
@@ -9,12 +10,14 @@ interface Props {
     country?: string
     // How the last pick is going: shown under the search field
     status: PickStatus
+    // The country being saved, named in the status line
+    pickedCode?: string
     onPick: (code: string) => void
     onClose: () => void
 }
 
 // Mounted only while open, so every opening starts with an empty search
-const CountryDialog = ({ id, country, status, onPick, onClose }: Props) => {
+const CountryDialog = ({ id, country, status, pickedCode, onPick, onClose }: Props) => {
     const { query, search, results, activeIndex, onKeyDown, inputRef, listRef } = useCountryList(onPick, onClose)
     const titleId = useId()
     const textId = useId()
@@ -60,8 +63,13 @@ const CountryDialog = ({ id, country, status, onPick, onClose }: Props) => {
                 onChange={event => search(event.target.value)}
             />
 
-            {status === 'saving' && <p className={styles.saving} role="status">Saving your country...</p>}
-            {status === 'failed' && <p className={styles.error} role="alert">Not saved. Please try again.</p>}
+            {status === 'saving' &&
+                <p className={styles.saving} role="status">
+                    <span className={styles.spinner} aria-hidden="true" />
+                    Saving {pickedCode ? countryName(pickedCode) : 'your country'}...
+                </p>
+            }
+            {status === 'failed' && <p className={styles.error} role="alert">Couldn't save your country. Please try again.</p>}
 
             <ul
                 ref={listRef}

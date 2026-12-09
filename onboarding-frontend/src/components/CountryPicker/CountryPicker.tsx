@@ -12,7 +12,7 @@ interface Props {
 }
 
 const CountryPicker = ({ country, onPick }: Props) => {
-    const { open, status, toggle, close, pick, anchorRef, buttonRef } = useCountryPicker(onPick)
+    const { open, status, pickedCode, toggle, close, pick, anchorRef, buttonRef } = useCountryPicker(onPick)
     const dialogId = useId()
     const fullName = country && countryName(country)
     const label = country ? countryLineName(country) : 'Select country'
@@ -35,7 +35,7 @@ const CountryPicker = ({ country, onPick }: Props) => {
                     {/* A long name shows as its code: the full name is still read out */}
                     {fullName && fullName !== label && <span className="sr-only"> ({fullName})</span>}
                 </button>
-                {open && <CountryDialog id={dialogId} country={country} status={status} onPick={pick} onClose={close} />}
+                {open && <CountryDialog id={dialogId} country={country} status={status} pickedCode={pickedCode} onPick={pick} onClose={close} />}
             </div>
             {country ? ' is my country of residence' : ' of residence'}
         </div>

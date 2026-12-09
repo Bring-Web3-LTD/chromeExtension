@@ -99,6 +99,8 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
     // (the platform is not live there), so there is nothing to activate.
     const [pickedAsset, setPickedAsset] = useState<AssetChoice | null>()
     const [pickStatus, setPickStatus] = useState<PickStatus>('idle')
+    // The country the last pick asked for, named while it is saving
+    const [pickingCode, setPickingCode] = useState<string>()
     const [countryAnnouncement, setCountryAnnouncement] = useState('')
     const hasCountryLine = !!assetChoices?.length && !!country
     // Waiting for the extension's answer to a pick: dropped when the popup goes
@@ -116,6 +118,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
     const pickCountry = (code: string) => {
         stopPick.current?.()
         setPickStatus('saving')
+        setPickingCode(code)
         setCountryAnnouncement('')
         stopPick.current = storeKitCountry(code, country, stored => {
             stopPick.current = undefined
@@ -204,7 +207,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                 {view === 'terms' ?
                     panel('terms', <DealTerms onBack={() => setView('offer')} />)
                     : view === 'country' && country ?
-                    panel('country', <CountryPicker country={country} status={pickStatus} onPick={pickCountry} onBack={closePicker} />)
+                    panel('country', <CountryPicker country={country} status={pickStatus} pickingCode={pickingCode} onPick={pickCountry} onBack={closePicker} />)
                     : view === 'turnOff' ?
                         panel('turnOff', <TurnOff onBack={() => setView('offer')} onOpted={() => setIsOpted(true)} />)
                         :

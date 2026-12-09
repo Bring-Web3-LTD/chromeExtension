@@ -105,6 +105,10 @@
 
 /* Appears only when the extension is slow to answer: a quick answer closes the dropdown before it shows */
 .saving {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-left: 14px;
     color: #aeb0bb;
     opacity: 0;
     animation: reveal 0s 0.4s forwards;
@@ -116,9 +120,33 @@
     }
 }
 
-/* Light red: 8:1 against the dropdown */
+.spinner {
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #404a8d;
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation: none;
+    }
+}
+
+/* 6:1 against the dropdown */
 .error {
-    color: #ff9a9a;
+    padding-left: 10px;
+    color: #ff6b7a;
 }
 
 .list {

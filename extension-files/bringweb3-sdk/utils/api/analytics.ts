@@ -15,6 +15,9 @@ interface AnalyticEvent {
     // country_change only
     countryOfResidence?: string,
     previousCountryOfResidence?: string,
+    // stand_down only
+    trigger?: string,
+    standDownMs?: number,
 }
 
 

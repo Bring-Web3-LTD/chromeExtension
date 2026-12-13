@@ -85,13 +85,12 @@ const quietForStandDown = (record: string, offset: number): Promise<boolean> => 
 };
 
 // The affiliate param or redirect domain that matched: the regex's capture group. The regex
-// runs on the reversed host, so a domain is turned back. A domains cache from before the
-// server captured it has no group; its only match is the hop's URL, which must not be sent.
-const getTrigger = ({ hop, match }: { hop: string, match: string | string[] }): string | undefined => {
+// runs on the reversed host, so a domain is turned back; only domains have a dot. A domains
+// cache from before the server captured it has no group; its only match is the hop's URL,
+// which must not be sent.
+const getTrigger = (match: string | string[]): string | undefined => {
     const trigger = Array.isArray(match) && match.length > 1 ? match[match.length - 1]?.toLowerCase() : undefined;
-    if (!trigger) return undefined;
-    const domain = reverseStr(trigger);
-    return new URL(hop).hostname.includes(domain) ? domain : trigger;
+    return trigger?.includes('.') ? reverseStr(trigger) : trigger;
 };
 
 // Every site we stand down on, retailer or not: a trigger like utm_campaign also matches
@@ -144,7 +143,7 @@ export const applyStandDown = async (url: string, chain: string[]): Promise<void
     });
 
     // Best effort, and never holds up the navigation.
-    if (isNew) reportStandDown(record, getTrigger(standDown), offset)
+    if (isNew) reportStandDown(record, getTrigger(standDown.match), offset)
         .catch(error => logger.warn('failed to report the stand-down', { error }));
 };
 

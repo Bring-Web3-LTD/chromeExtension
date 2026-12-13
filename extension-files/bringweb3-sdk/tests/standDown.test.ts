@@ -48,6 +48,10 @@ describe('stand_down event', () => {
         state.store.quietDomains = []
         await applyStandDown(LANDING, ['https://track.example.net/r?RANMID=1', LANDING])
         await vi.waitFor(() => expect(state.events[1]?.trigger).toBe('ranmid'))
+
+        // A host that is the param's name reversed
+        await applyStandDown('https://dimnar.com/?RANMID=1', [])
+        await vi.waitFor(() => expect(state.events[2]?.trigger).toBe('ranmid'))
     })
 
     it('is sent once per period, also when the period is extended', async () => {
@@ -97,6 +101,14 @@ describe('stand_down event', () => {
         await vi.advanceTimersByTimeAsync(0)
         // The stand-down itself is unchanged
         expect(stood()).toEqual(['*.nike.com'])
+        expect(state.events).toEqual([])
+    })
+
+    it('is not sent while the user opted out of the site', async () => {
+        // The popup sends '*.<registrable domain>' (the server's verifiedMatch)
+        state.store.quietDomains = [{ domain: '*.nike.com', type: 'kds', phase: 'quiet', time: [Date.now(), Date.now() + 24 * HOUR] }]
+        await applyStandDown('https://www.nike.com/?awc=1', [])
+        await vi.advanceTimersByTimeAsync(0)
         expect(state.events).toEqual([])
     })
 

@@ -6,14 +6,15 @@ import { useWalletAddress } from './useWalletAddress'
 import { useActivationPayload } from './useActivationPayload'
 import { sendMessage, ACTIONS } from '../utils/sendMessage'
 import parseTime from '../utils/parseTime'
-import { ACTIVATE_QUIET_TIME, ACTIVATE_TIMEOUT } from '../config'
+import { ACTIVATE_QUIET_TIME, ACTIVATE_TIMEOUT, LEAVING_TIMEOUT } from '../config'
 import { declarationCountry } from '../utils/activationCountry'
 
 /**
  * The popup's activation: calls /activate, then hands the redirect to the extension.
  * Resolves only when it failed, so each popup design decides what a failure looks like:
  * on success the extension opens the store and the popup goes with the page.
- * Failed is an error from /activate, or ACTIVATE_TIMEOUT with no redirect.
+ * Failed is an error from /activate, or ACTIVATE_TIMEOUT with no redirect
+ * (LEAVING_TIMEOUT when the page started to leave but never did).
  *
  * `tokenSymbol`: the asset the popup shows, when the user picked a country that gets another
  * asset than the offer's. The precomputed payload pays in the offer's asset, so it is dropped
@@ -40,8 +41,9 @@ export const useActivate = (isDemo = false) => {
     } = useRouteLoaderData('root') as LoaderData
 
     return useCallback(async (tokenSymbol: string = cryptoSymbols[0]): Promise<void> => {
-        let timer: ReturnType<typeof setTimeout>
-        const timeout = new Promise<void>(resolve => { timer = setTimeout(resolve, ACTIVATE_TIMEOUT) })
+        let resolveTimeout: () => void
+        const timeout = new Promise<void>(resolve => { resolveTimeout = resolve })
+        let timer = setTimeout(() => resolveTimeout(), ACTIVATE_TIMEOUT)
 
         const body: Parameters<typeof activate>[0] = {
             walletAddress,
@@ -71,8 +73,12 @@ export const useActivate = (isDemo = false) => {
 
         const { url: redirectUrl, iframeUrl, token } = response
 
-        // Once the page starts to leave, a store that is slow to answer is not a failure
-        window.addEventListener('beforeunload', () => clearTimeout(timer), { once: true })
+        // Once the page starts to leave, a slow store gets more time. Not forever: the page may
+        // never leave, e.g. the user chose to stay at the site's "unsaved changes" prompt
+        window.addEventListener('beforeunload', () => {
+            clearTimeout(timer)
+            timer = setTimeout(resolveTimeout, LEAVING_TIMEOUT)
+        }, { once: true })
 
         sendMessage({
             action: ACTIONS.ACTIVATE,

@@ -150,12 +150,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
     const activateAction = async () => {
         setStatus('activating')
         setAnnounceFailure(false)
-        try {
-            // On success the extension navigates away, so the button stays busy until then
-            if (await runActivation(symbol)) return
-        } catch (error) {
-            console.error('Activation failed:', error)
-        }
+        await runActivation(symbol)
         setStatus('failed')
         setAnnounceFailure(true)
     }

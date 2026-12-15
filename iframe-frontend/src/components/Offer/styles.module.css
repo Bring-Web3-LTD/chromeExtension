@@ -29,6 +29,16 @@
     white-space: nowrap;
 }
 
+.failed_icon {
+    color: var(--failed-icon-c, var(--details-subtitle-f-c));
+}
+
+.failed_txt {
+    font-size: var(--failed-f-s, 18px);
+    font-weight: var(--failed-f-w, 600);
+    color: var(--failed-f-c, var(--details-subtitle-f-c));
+}
+
 .cashback_amount {
     font-weight: var(--details-amount-f-w);
     color: var(--details-amount-f-c);

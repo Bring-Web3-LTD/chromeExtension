@@ -133,14 +133,27 @@ const LISTED = new Set(COUNTRIES.map(country => country.code))
 export const isListedCountry = (code: string | null | undefined): code is string =>
     typeof code === 'string' && LISTED.has(code)
 
-/** Countries whose name or alias contains the query, or whose alpha-2 or alpha-3 code is the query. */
+/**
+ * Countries whose name or alias contains the query, or whose alpha-2 or alpha-3 code is the query.
+ * Best match first, since Enter picks the first one: the query as a whole code, name or alias
+ * ("us", "uk"), then a name or alias with a word starting with it, then the rest. A to Z within
+ * each. So "us" picks United States, not Australia, and "uk" the United Kingdom, not Ukraine.
+ */
 export const searchCountries = (query: string): Country[] => {
     if (!query.trim()) return COUNTRIES
     const text = fold(query)
     // Nothing left to match on (only punctuation, or another script): no country, not all of them
     if (!text) return []
     const code = text.toUpperCase()
-    return COUNTRIES.filter(country =>
-        country.code === code || country.alpha3 === code || country.searchNames.some(name => name.includes(text))
-    )
+    const rank = (country: Country): number => {
+        if (country.code === code || country.alpha3 === code || country.searchNames.includes(text)) return 0
+        if (country.searchNames.some(name => name.startsWith(text) || name.includes(` ${text}`))) return 1
+        if (country.searchNames.some(name => name.includes(text))) return 2
+        return -1
+    }
+    return COUNTRIES
+        .map(country => ({ country, rank: rank(country) }))
+        .filter(match => match.rank >= 0)
+        .sort((a, b) => a.rank - b.rank)
+        .map(match => match.country)
 }

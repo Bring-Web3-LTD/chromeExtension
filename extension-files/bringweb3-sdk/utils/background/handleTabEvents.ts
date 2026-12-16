@@ -4,6 +4,7 @@ import { DAY_MS, HOUR_MS } from "../constants";
 import getStandDownRecord from "./getStandDownRecord";
 import { registerRedirectChain, getChain, clearChain } from "./redirectChain";
 import parseUrl from "../parseUrl";
+import { reverseStr } from "../reverseStr";
 import storage from "../storage/storage";
 import handleActivate from "./activate";
 import addQuietDomain from "./addQuietDomain";
@@ -61,10 +62,49 @@ const findStandDown = async (chain: string[]): Promise<StandDown> => {
     return null;
 };
 
+// Only a stand-down quiets with this type, so it also tells its records from the others.
+// It covers main nav + the inline page gate. No 's': that gate stops the scrape before any
+// link is queried.
+const STAND_DOWN_QUIET_TYPE = 'kdi';
+
+// Quiets the domain. Resolves to true when this starts a stand-down, false when it extends a
+// running one. One at a time: a page that rewrites its URL while loading navigates twice
+// within milliseconds, and both would find no stand-down yet and report the same one.
+let quietQueue: Promise<unknown> = Promise.resolve();
+const quietForStandDown = (record: string, offset: number): Promise<boolean> => {
+    const run = quietQueue.then(async () => {
+        const quietDomains = await storage.get('quietDomains') || [];
+        const isRunning = quietDomains.some((entry: any) =>
+            entry.domain === record && entry.type === STAND_DOWN_QUIET_TYPE && isMsRangeActive(entry.time));
+        // Replaces the (domain, type) record, so an expiring window extends to now + offset.
+        await addQuietDomain(record, offset, STAND_DOWN_QUIET_TYPE, false);
+        return !isRunning;
+    });
+    quietQueue = run.catch(() => { });
+    return run;
+};
+
+// The affiliate param or redirect domain that matched: the regex's capture group. The regex
+// runs on the reversed host, so a domain is turned back; only domains have a dot. A domains
+// cache from before the server captured it has no group; its only match is the hop's URL,
+// which must not be sent.
+const getTrigger = (match: string | string[]): string | undefined => {
+    const trigger = Array.isArray(match) && match.length > 1 ? match[match.length - 1]?.toLowerCase() : undefined;
+    return trigger?.includes('.') ? reverseStr(trigger) : trigger;
+};
+
+// Every site we stand down on, retailer or not: a trigger like utm_campaign also matches
+// elsewhere, and the event is how we see that. Only the domain is sent, never the URL.
+// Not for a user who opted out: no offer was given up.
+const reportStandDown = async (record: string, trigger: string | undefined, offset: number): Promise<void> => {
+    if (isMsRangeActive(await storage.get('optOut'))) return;
+    await analytics({ type: 'stand_down', domain: record.replace('*.', ''), trigger, standDownMs: offset });
+};
+
 // Another affiliate attributed the nav that led here: quiet the registrable domain
 // ('*.<domain>'), suppressing the apex and every subdomain/path. Gated by the TLD
 // regex — a host whose TLD we don't serve retailers on is skipped.
-const applyStandDown = async (url: string, chain: string[]): Promise<void> => {
+export const applyStandDown = async (url: string, chain: string[]): Promise<void> => {
     const record = await getStandDownRecord(url);
     if (!record) {
         logger.debug('stand-down skipped: TLD not recognized', { url });
@@ -97,13 +137,14 @@ const applyStandDown = async (url: string, chain: string[]): Promise<void> => {
         return;
     }
 
-    // 'kdi' covers main nav + the inline page gate. No 's': that gate stops the
-    // scrape before any link is queried. addQuietDomain replaces the (domain, type)
-    // record, so this extends an expiring window to now + offset.
-    await addQuietDomain(record, offset, 'kdi', false);
+    const isNew = await quietForStandDown(record, offset);
     logger.info('stand-down detected - quieting domain', {
-        record, offset, hop: standDown.hop, match: standDown.match,
+        record, offset, hop: standDown.hop, match: standDown.match, isNew,
     });
+
+    // Best effort, and never holds up the navigation.
+    if (isNew) reportStandDown(record, getTrigger(standDown.match), offset)
+        .catch(error => logger.warn('failed to report the stand-down', { error }));
 };
 
 // `ready`: the listeners are registered synchronously at startup (see bringInitBackground);

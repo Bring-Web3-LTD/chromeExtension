@@ -29,6 +29,13 @@
     transform-origin: center center;
 }
 
+/* Drawn inside the circle: the browser's dark ring is lost against it, and outside it the
+   merchant page can be any color and the iframe's clipPath leaves only 3px. */
+.badge:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: -4px;
+}
+
 /* Idle "breathing" pulse — applied only while collapsed (class toggled in Widget.tsx).
    A CSS animation runs independently of React, unlike a framer-motion keyframe loop whose
    inline array is recreated on every render and can re-arm/freeze the loop (looked static). */
@@ -111,6 +118,17 @@
 .close:hover,
 .close:active {
     background: #353E4D;
+}
+
+/* Keyboard focus swaps the colors: the iframe's clipPath leaves no room for a ring around
+   the circle. After :hover, so the X stays readable when both apply. */
+.close:focus-visible {
+    background: var(--widget-badge-close-f-c, #FFFFFF);
+    border-color: var(--widget-badge-close-bg, #000000);
+}
+
+.close:focus-visible .closeIcon {
+    background-color: var(--widget-badge-close-bg, #000000);
 }
 
 /* The expanded AB card. It carries the popup background itself (rather than relying on

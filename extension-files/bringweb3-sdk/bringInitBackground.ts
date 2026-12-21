@@ -27,7 +27,7 @@ interface Configuration {
  * @function bringInitBackground
  * @param {Object} configuration - The configuration object.
  * @param {string} configuration.identifier - The identifier for the extension.
- * @param {string} configuration.apiEndpoint - The API endpoint ('prod' or 'sandbox').
+ * @param {string} configuration.apiEndpoint - The API endpoint: 'prod'. 'sandbox' is deprecated: it is still accepted, with a console warning. The value does not change where requests go, so switching to 'prod' changes nothing.
  * @param {string} [configuration.baseUrl] - Optional full API endpoint every request is sent to, e.g. 'https://api.partner.com/bring'. Bring's own host and paths are skipped entirely. Throws at init if it isn't a valid URL.
  * @param {string} configuration.whitelistEndpoint - Endpoint for whitelist of redirect urls.
  * @param {string} [configuration.cashbackPagePath] - Optional path to the cashback page.
@@ -55,7 +55,7 @@ interface Configuration {
  * @example
  * bringInitBackground({
  *   identifier: '<bring_identifier>',
- *   apiEndpoint: 'sandbox',
+ *   apiEndpoint: 'prod',
  *   whitelistEndpoint: 'https://example.com/whitelist.json',
  *   isEnabledByDefault: true,
  *   cashbackPagePath: '/cashback.html'
@@ -70,6 +70,8 @@ const bringInitBackground = async ({ identifier, apiEndpoint, baseUrl, cashbackP
     if (ENDPOINT) logger.debug('endpoint configured', { ENDPOINT });
 
     if (!['prod', 'sandbox'].includes(apiEndpoint)) throw new Error('unknown apiEndpoint')
+    // Not through the logger, which is silent unless debug mode is on: the partner's developers should see it.
+    if (apiEndpoint === 'sandbox') console.warn("[Bring] apiEndpoint 'sandbox' is deprecated: Bring's sandbox environment is shut down. Set apiEndpoint: 'prod'; this does not change where requests go.")
     const apiEndpointInstance = ApiEndpoint.getInstance()
     apiEndpointInstance.setApiEndpoint(ENDPOINT || apiEndpoint as EndpointName)
     apiEndpointInstance.setWhitelistEndpoint(whitelistEndpoint || '')

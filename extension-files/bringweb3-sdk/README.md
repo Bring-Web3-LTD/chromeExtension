@@ -86,7 +86,7 @@ bringInitBackground({
     // ── MANDATORY ────────────────────────
     // identifier key obtained from Bring
     identifier: process.env.PLATFORM_IDENTIFIER,
-    apiEndpoint: 'sandbox', // 'sandbox' | 'prod'
+    apiEndpoint: 'prod', // 'sandbox' is deprecated (Bring's sandbox is shut down): it still works and logs a warning; the value does not change where requests go
 
     // ── OPTIONAL ─────────────────────────
     // relative path to your Cashback Dashboard inside the extension

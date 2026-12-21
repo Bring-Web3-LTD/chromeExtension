@@ -22,12 +22,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    /* Per-platform (public/themes/*.json). Accepts a solid color OR a gradient.
-       Fallback is the default brand blue (DEFAULT badge). */
-    background: var(--widget-badge-bg, #3D5AEB);
+    /* The same on every platform: the asset icons are drawn for this background. */
+    background: #02050A;
     cursor: pointer;
     /* The idle pulse (below) scales/fades from the centre. */
     transform-origin: center center;
+}
+
+/* Drawn inside the circle: the browser's dark ring is lost against it, and outside it the
+   merchant page can be any color and the iframe's clipPath leaves only 3px. */
+.badge:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: -4px;
 }
 
 /* Idle "breathing" pulse — applied only while collapsed (class toggled in Widget.tsx).
@@ -46,17 +52,32 @@
     .pulse { animation: none; }
 }
 
-.logo {
+/* Bottom-aligned: the gold icon is taller than the 36px slot, its sparkles stick out above it. */
+.icon {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
-    width: 64px;
-    height: 64px;
+    width: 36px;
+    height: 36px;
 }
 
-.logo img {
-    max-width: 100%;
-    max-height: 100%;
+/* Hangs below the badge circle, so the iframe is taller than the 80px wrap and its
+   clipPath has a region for the tag (see widgetStyle in iframeStyles.ts). Inter on every
+   platform keeps the tag within that region. */
+.tag {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 1px 6px 3px;
+    border-radius: 4px;
+    background: #02050A;
+    color: #FFFFFF;
+    font-family: Inter, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: normal;
+    white-space: nowrap;
 }
 
 .close {
@@ -97,6 +118,17 @@
 .close:hover,
 .close:active {
     background: #353E4D;
+}
+
+/* Keyboard focus swaps the colors: the iframe's clipPath leaves no room for a ring around
+   the circle. After :hover, so the X stays readable when both apply. */
+.close:focus-visible {
+    background: var(--widget-badge-close-f-c, #FFFFFF);
+    border-color: var(--widget-badge-close-bg, #000000);
+}
+
+.close:focus-visible .closeIcon {
+    background-color: var(--widget-badge-close-bg, #000000);
 }
 
 /* The expanded AB card. It carries the popup background itself (rather than relying on

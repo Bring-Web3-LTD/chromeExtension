@@ -11,6 +11,14 @@ import { widgetStorageKey, wasWidgetExpanded } from '../../utils/widgetSession'
 import { useAnalytics } from '../../hooks/useAnalytics'
 import { focusSurface } from '../../hooks/useFocusPanel'
 import { useEscape } from '../../hooks/useEscape'
+import tokenLabel from '../../utils/tokenLabel'
+
+// The badge icon per asset (public/icons/widget). An asset that isn't listed gets the default one.
+const ASSET_ICONS: Record<string, string> = {
+    PAXG: 'gold',
+    XAUT0: 'gold',
+    USDC: 'usdc',
+}
 
 interface Props {
     closeFn: () => void
@@ -32,6 +40,8 @@ const Widget = ({ closeFn }: Props) => {
         version,
         iframeStyle: themeIframeStyle,
         zIndex,
+        cryptoSymbols,
+        cryptoTokens,
     } = useRouteLoaderData('root') as LoaderData
     // The expanded widget is the user's popup design, at that design's size
     const isPopupV2 = useIsPopupV2()
@@ -48,9 +58,6 @@ const Widget = ({ closeFn }: Props) => {
     // widgetExpanded `animation: none`. Cleared once the mode changes, so a future
     // collapse → re-expand animates with framer only, like a first-time expand.
     const mountedExpanded = useRef(mode === 'expanded')
-
-    // Falls back to the generic PlatformLogo (md) if a platform has no dedicated badge mark.
-    const [markFailed, setMarkFailed] = useState(false)
 
     // The AB card is rendered while expanding, expanded, and collapsing back down.
     const showPopup = ['expanding', 'expanded', 'collapsingOut'].includes(mode)
@@ -214,17 +221,18 @@ const Widget = ({ closeFn }: Props) => {
                         // Idle pulse only while collapsed (CSS @keyframes) - it lives on the
                         // button so it can't fight framer's transform on the wrap.
                         className={`${styles.badge}${mode === 'collapsed' ? ` ${styles.pulse}` : ''}`}
-                        aria-label="Open cashback offer"
+                        // Names the asset, which the icon shows only visually
+                        aria-label={`Open ${tokenLabel({ cryptoSymbols, cryptoTokens })} cashback offer`}
                         onClick={expand}
                     >
-                        <span className={styles.logo}>
+                        <span className={styles.icon}>
+                            {/* The server puts the asset the user earns in their country first */}
                             <img
-                                src={`${import.meta.env.BASE_URL}icons/platforms/widget/${markFailed ? 'DEFAULT' : platformName.toUpperCase()}.svg`}
+                                src={`${import.meta.env.BASE_URL}icons/widget/${ASSET_ICONS[cryptoSymbols[0]] ?? 'default'}.svg`}
                                 alt=""
-                                // Guarded so a missing DEFAULT.svg can't loop the error.
-                                onError={() => { if (!markFailed) setMarkFailed(true) }}
                             />
                         </span>
+                        <span className={styles.tag}>Cashback</span>
                     </button>
                     <button
                         id="bring-widget-close"

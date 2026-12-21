@@ -8,7 +8,7 @@ interface KeyFrames {
     [key: string]: string
 }
 
-export type IframePage = 'popup' | 'popupV2' | 'offerbar' | 'offerbarFramed' | 'notification' | 'widget' | 'widgetAsset' | 'widgetExpanded' | 'widgetExpandedV2'
+export type IframePage = 'popup' | 'popupV2' | 'offerbar' | 'offerbarFramed' | 'notification' | 'widget' | 'widgetExpanded' | 'widgetExpandedV2'
 
 // The standard entrance animation used by popup-like surfaces (keyframes in `keyFrames` below).
 export const slideInAnimation = 'slideIn .3s ease-in-out'
@@ -101,9 +101,10 @@ const widgetStyle: Styles = {
     default: {
         iframe: {
             width: '80px',
-            height: '80px',
-            // The 80x80 iframe has an 8px inset around the 64px badge (room for the
-            // close overhang + the 1.07 idle pulse). Offset by 8px
+            height: '96px',
+            // The iframe has an 8px inset around the 64px badge (room for the
+            // close overhang + the 1.07 idle pulse), and room below it for the
+            // "Cashback" tag. Offset by 8px
             // badge position (top 129, right 15) so the badge itself lands there.
             top: '121px',
             right: '7px',
@@ -112,12 +113,15 @@ const widgetStyle: Styles = {
             background: 'transparent',
             display: 'block',
             animation: 'none',
-            // Only the badge circle + the close button (tucked on the badge's top-right
-            // edge) are hit-testable; the rest of the 80x80 box passes clicks through to
-            // the host page. The 80x80 layout: badge center (40,40) r32 (35 to clear the
-            // 1.07 pulse), close center (68,21) r9 incl. ring (10 for antialias headroom;
-            // the close doesn't pulse - only the badge button does). Compound region.
-            clipPath: "path('M5,40 a35,35 0 1,0 70,0 a35,35 0 1,0 -70,0 M58,21 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0')",
+            // Only the badge circle, the close button (tucked on the badge's top-right
+            // edge) and the tag are hit-testable; the rest of the 80x96 box passes clicks
+            // through to the host page. The layout: badge center (40,40) r32 (35 to clear
+            // the 1.07 pulse), close center (68,21) r9 incl. ring (10 for antialias
+            // headroom; the close doesn't pulse - only the badge button does), tag
+            // (9,74)-(71,90), which pulses with the badge to (7,76)-(73,94). Compound
+            // region, every part drawn counterclockwise: one drawn the other way would cut
+            // a hole where it overlaps the badge.
+            clipPath: "path('M5,40 a35,35 0 1,0 70,0 a35,35 0 1,0 -70,0 M58,21 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 M5,72 v24 h70 v-24 z')",
         }
     }
 }
@@ -138,15 +142,6 @@ const applyIframeOverrides = (styles: Styles, overrides: Record<string, string>)
     }
     return result
 }
-
-// The collapsed badge with an asset icon: `widget` plus room below for the "Cashback" tag.
-// The tag is at (9,74)-(71,90) and pulses with the badge to (7,76)-(73,94). Its clip region
-// is drawn counterclockwise like the circles: the other way would cut a hole where it
-// overlaps the badge.
-const widgetAssetStyle: Styles = applyIframeOverrides(widgetStyle, {
-    height: '96px',
-    clipPath: "path('M5,40 a35,35 0 1,0 70,0 a35,35 0 1,0 -70,0 M58,21 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 M5,72 v24 h70 v-24 z')",
-})
 
 // Anchored at the SAME top/right as the collapsed `widget` iframe so the badge (which
 // stays visible through the expand/collapse animations) never shifts when the iframe
@@ -217,7 +212,6 @@ const styleMap: Record<IframePage, Styles> = {
     offerbarFramed: offerbarFramedStyle,
     notification: notificationIframeStyle,
     widget: widgetStyle,
-    widgetAsset: widgetAssetStyle,
     widgetExpanded: widgetExpandedStyle,
     widgetExpandedV2: widgetExpandedV2Style,
 }

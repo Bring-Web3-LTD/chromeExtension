@@ -22,17 +22,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    /* Per-platform (public/themes/*.json). Accepts a solid color OR a gradient.
-       Fallback is the default brand blue (DEFAULT badge). */
-    background: var(--widget-badge-bg, #3D5AEB);
+    /* The same on every platform: the asset icons are drawn for this background. */
+    background: #02050A;
     cursor: pointer;
     /* The idle pulse (below) scales/fades from the centre. */
     transform-origin: center center;
-}
-
-/* The same on every platform: the asset icons are drawn for this background. */
-.assetBadge {
-    background: #02050A;
 }
 
 /* Idle "breathing" pulse — applied only while collapsed (class toggled in Widget.tsx).
@@ -51,19 +45,6 @@
     .pulse { animation: none; }
 }
 
-.logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-    height: 64px;
-}
-
-.logo img {
-    max-width: 100%;
-    max-height: 100%;
-}
-
 /* Bottom-aligned: the gold icon is taller than the 36px slot, its sparkles stick out above it. */
 .icon {
     display: flex;
@@ -74,7 +55,7 @@
 }
 
 /* Hangs below the badge circle, so the iframe is taller than the 80px wrap and its
-   clipPath has a region for the tag (see widgetAssetStyle in iframeStyles.ts). Inter on every
+   clipPath has a region for the tag (see widgetStyle in iframeStyles.ts). Inter on every
    platform keeps the tag within that region. */
 .tag {
     position: absolute;

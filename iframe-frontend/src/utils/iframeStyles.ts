@@ -8,7 +8,7 @@ interface KeyFrames {
     [key: string]: string
 }
 
-export type IframePage = 'popup' | 'popupV2' | 'offerbar' | 'offerbarFramed' | 'notification' | 'widget' | 'widgetExpanded' | 'widgetExpandedV2'
+export type IframePage = 'popup' | 'popupV2' | 'offerbar' | 'offerbarFramed' | 'notification' | 'widget' | 'widgetAsset' | 'widgetExpanded' | 'widgetExpandedV2'
 
 // The standard entrance animation used by popup-like surfaces (keyframes in `keyFrames` below).
 export const slideInAnimation = 'slideIn .3s ease-in-out'
@@ -139,6 +139,15 @@ const applyIframeOverrides = (styles: Styles, overrides: Record<string, string>)
     return result
 }
 
+// The collapsed badge with an asset icon: `widget` plus room below for the "Cashback" tag.
+// The tag is at (9,74)-(71,90) and pulses with the badge to (7,76)-(73,94). Its clip region
+// is drawn counterclockwise like the circles: the other way would cut a hole where it
+// overlaps the badge.
+const widgetAssetStyle: Styles = applyIframeOverrides(widgetStyle, {
+    height: '96px',
+    clipPath: "path('M5,40 a35,35 0 1,0 70,0 a35,35 0 1,0 -70,0 M58,21 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 M5,72 v24 h70 v-24 z')",
+})
+
 // Anchored at the SAME top/right as the collapsed `widget` iframe so the badge (which
 // stays visible through the expand/collapse animations) never shifts when the iframe
 // resizes. The AB card's own top-right corner sits at the badge, so it grows from /
@@ -208,6 +217,7 @@ const styleMap: Record<IframePage, Styles> = {
     offerbarFramed: offerbarFramedStyle,
     notification: notificationIframeStyle,
     widget: widgetStyle,
+    widgetAsset: widgetAssetStyle,
     widgetExpanded: widgetExpandedStyle,
     widgetExpandedV2: widgetExpandedV2Style,
 }

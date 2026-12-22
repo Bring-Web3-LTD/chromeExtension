@@ -1,0 +1,35 @@
+name: QA
+
+# The QA tool (Bring-Web3-LTD/qa-automations) checks this pull request's
+# branch, and its verdict comes back here as a comment: what passed, what did
+# not, and notes.
+#
+# It runs when a pull request is opened or marked ready for review. Drafts and
+# every later push are left alone: each run builds its own test environment.
+# To run it again, add the `qa` label. For a bigger run (the full suite,
+# another platform or country), start it by hand from the QA tool's Actions
+# page with this branch.
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened, labeled]
+
+jobs:
+  qa:
+    if: >-
+      !github.event.pull_request.draft &&
+      (github.event.action != 'labeled' || github.event.label.name == 'qa')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the QA run
+        env:
+          GH_TOKEN: ${{ secrets.QA_PR_TOKEN }}
+          BRANCH: ${{ github.head_ref }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh workflow run qa.yml -R Bring-Web3-LTD/qa-automations --ref main \
+            -f platform="gero eckorewards ready solflarerewards" \
+            -f country=US -f suite=smoke \
+            -f frontend_ref="$BRANCH" \
+            -f pr_repo="$GITHUB_REPOSITORY" -f pr_number="$PR"
+          echo "Started: https://github.com/Bring-Web3-LTD/qa-automations/actions/workflows/qa.yml"

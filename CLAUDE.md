@@ -1,3 +1,32 @@
+# CLAUDE.md
+
+## Layout
+
+Separate packages, each with its own `package.json` and `yarn.lock` (yarn 1, no root package). Run every command below from the package's folder; `scripts/*.sh` run from the root.
+
+| Folder | What it is | Stack |
+|---|---|---|
+| `extension-files/bringweb3-sdk/` | The npm package `@bringweb3/chrome-extension-kit` that partners embed in their extension: background and content scripts | TypeScript, tsup, vitest |
+| `iframe-frontend/` | The popups the kit shows on retailer sites | React 18, Vite, CSS Modules |
+| `onboarding-frontend/` | The welcome page (`welcome.rewrds.xyz`) and its `/go/<campaignId>` links | React 18, Vite, CSS Modules |
+| `extension-files/test-extension/` | An extension to try the kit in | webpack |
+
+## Checks
+
+CI covers only the kit's typecheck and build (CI-SDK, on every push that changes it). Run these yourself for every package you changed:
+
+| Folder | Lint | Typecheck | Test |
+|---|---|---|---|
+| `extension-files/bringweb3-sdk` | none | `yarn lint` (it is `tsc`) | `npx vitest run` |
+| `iframe-frontend`, `onboarding-frontend` | `yarn lint`: broken, ESLint crashes on start (not caused by your change) | `npx tsc -b` | none |
+
+## Releases
+
+- The popups and the welcome page are deployed by hand from `main` (`deploy-iframe.yml`, `deploy-onboarding.yml`). Merging does not deploy them.
+- The kit is published to npm through changesets (`publish.yml`): after a kit change reaches `main`, a "version SDK package" pull request is opened, and merging that one publishes.
+- A change to the kit needs a changeset file in `extension-files/bringweb3-sdk/.changeset/`, written for partners.
+- Partners upgrade the kit when they choose, so old versions stay live. A new message or field between the kit, the popups and the portal (cashbackPortal) must keep working when the other side does not know it.
+
 ## iframe-frontend: GDPR
 
 Everything under `iframe-frontend/` must comply with GDPR. Treat wallet addresses, user IDs, search queries, visited URLs/domains, IPs and any device fingerprint as personal data (pseudonymous identifiers count).

@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+This repo is public. Describe only what the code here does, in this file and in comments, commits and pull requests: never how our backend works inside, or how we build and deploy.
+
 ## Layout
 
 Separate packages, each with its own `package.json` and `yarn.lock` (yarn 1, no root package). Run every command below from the package's folder; `scripts/*.sh` run from the root.
@@ -13,17 +15,15 @@ Separate packages, each with its own `package.json` and `yarn.lock` (yarn 1, no 
 
 ## Checks
 
-CI covers only the kit's typecheck and build (CI-SDK, on every push that changes it). Run these yourself for every package you changed:
+Run these for every package you changed, before you open a pull request:
 
 | Folder | Lint | Typecheck | Test |
 |---|---|---|---|
 | `extension-files/bringweb3-sdk` | none | `yarn lint` (it is `tsc`) | `npx vitest run` |
 | `iframe-frontend`, `onboarding-frontend` | `yarn lint`: broken, ESLint crashes on start (not caused by your change) | `npx tsc -b` | none |
 
-## Releases
+## Compatibility
 
-- The popups and the welcome page are deployed by hand from `main` (`deploy-iframe.yml`, `deploy-onboarding.yml`). Merging does not deploy them.
-- The kit is published to npm through changesets (`publish.yml`): after a kit change reaches `main`, a "version SDK package" pull request is opened, and merging that one publishes.
 - A change to the kit needs a changeset file in `extension-files/bringweb3-sdk/.changeset/`, written for partners.
 - Partners upgrade the kit when they choose, so old versions stay live. A new message or field between the kit, the popups and the portal (cashbackPortal) must keep working when the other side does not know it.
 

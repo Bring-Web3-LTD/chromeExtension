@@ -13,7 +13,7 @@ chrome.storage.local.get('bring_debugMode', ({ bring_debugMode }) => {
 
 bringInitBackground({
     identifier: process.env.PLATFORM_IDENTIFIER,
-    apiEndpoint: 'sandbox', // 'sandbox' || 'prod'
+    apiEndpoint: 'prod',
     whitelistEndpoint: 'https://media.bringweb3.io/tests/redirects.json',
     isEnabledByDefault: true,
     cashbackPagePath: '/main_window.html#/cashback',

@@ -1,5 +1,6 @@
 type WalletAddress = string | undefined
 
+// 'sandbox' is deprecated: still accepted; the value does not change where requests go
 type Endpoint = 'sandbox' | 'prod';
 
 type IFrame = HTMLIFrameElement | null

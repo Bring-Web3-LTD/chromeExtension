@@ -6,7 +6,7 @@ name: QA
 #
 # It runs when a pull request is opened or marked ready for review. Drafts and
 # every later push are left alone: each run builds its own test environment.
-# To run it again, add the `qa` label. For a bigger run (the full suite,
+# To run it again, add the `qa` label. For another run (other shops,
 # another platform or country), start it by hand from the QA tool's Actions
 # page with this branch.
 
@@ -29,7 +29,7 @@ jobs:
         run: |
           gh workflow run qa.yml -R Bring-Web3-LTD/qa-automations --ref main \
             -f platform="gero eckorewards ready solflarerewards" \
-            -f country=US -f suite=smoke \
+            -f country=US -f suite=full -f portal_ref=main \
             -f frontend_ref="$BRANCH" \
             -f pr_repo="$GITHUB_REPOSITORY" -f pr_number="$PR"
           echo "Started: https://github.com/Bring-Web3-LTD/qa-automations/actions/workflows/qa.yml"

@@ -10,6 +10,9 @@ import { API_ENDPOINT, API_KEY, ONBOARDING_KEY, REDIRECT_HOSTS } from '../../con
 // campaign and click the visitor came from, then send them on to the store. After
 // install the extension kit opens this origin again and reads the values back.
 //
+// A publisher whose own tracker redirects here sends the click id as `click_id`: it is
+// read when `cid` is missing or empty.
+//
 // An unknown, paused or non-extension campaign, or any failure, shows the 404. Every
 // country goes to the store: the country check comes after onboarding (portal, popups).
 // Phones and tablets get the "open on desktop" screen instead of the store.
@@ -51,7 +54,8 @@ const resolveStoreUrl = async (campaignId: string, clickId: string | null, signa
 
 const Go = () => {
     const { campaignId = '' } = useParams()
-    const clickId = new URLSearchParams(window.location.search).get('cid')
+    const params = new URLSearchParams(window.location.search)
+    const clickId = params.get('cid') || params.get('click_id')
     const [failed, setFailed] = useState(!CAMPAIGN_ID_RE.test(campaignId))
     const [openOnDesktop, setOpenOnDesktop] = useState(false)
 

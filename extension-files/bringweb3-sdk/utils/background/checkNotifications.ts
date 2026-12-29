@@ -6,23 +6,15 @@ import { logger } from "../logger";
 
 const ERROR_BACKOFF_MS = 60 * 60 * 1000;
 
-const checkNotifications = async (showNotifications: boolean, tabId?: number, cashbackUrl?: string, checkAnyway: boolean = false) => {
-    const falseReturn = { showNotification: false, token: '', iframeUrl: '' };
+const falseReturn = { showNotification: false, token: '', iframeUrl: '' };
 
+const requestCheck = async (showNotifications: boolean, walletAddress: WalletAddress, lastActivation?: number, cashbackUrl?: string) => {
     const now = Date.now();
-
-    const nextCall = await storage.get('notificationCheck');
-
-    if (!checkAnyway && isMsRangeActive(nextCall, now)) return falseReturn;
-
-    const walletAddress = tabId ? await getWalletAddress(tabId) : await storage.get('walletAddress')
-
-    const lastActivation = await storage.get('lastActivation')
     const timeSinceLastActivation = lastActivation ? now - lastActivation : undefined;
 
     let res;
     try {
-        res = await checkEvents({ walletAddress, cashbackUrl, lastActivation, timeSinceLastActivation });
+        res = await checkEvents({ walletAddress: walletAddress as string, cashbackUrl, lastActivation, timeSinceLastActivation });
     } catch (error) {
         // Network failure or a non-JSON reply (e.g. a WAF block page): store the
         // backoff here too, or the next trigger retries immediately.
@@ -59,6 +51,35 @@ const checkNotifications = async (showNotifications: boolean, tabId?: number, ca
     }
 
     return notification
+}
+
+// The check in progress. Tabs that load together all get here before the first response
+// stores the next allowed time, so they share one request.
+let inProgress: { key: string, check: ReturnType<typeof requestCheck> } | undefined
+
+const checkNotifications = async (showNotifications: boolean, tabId?: number, cashbackUrl?: string, checkAnyway: boolean = false) => {
+    const isTooEarly = async () => !checkAnyway && isMsRangeActive(await storage.get('notificationCheck'))
+
+    if (await isTooEarly()) return falseReturn;
+
+    const walletAddress = tabId ? await getWalletAddress(tabId) : await storage.get('walletAddress')
+
+    const lastActivation = await storage.get('lastActivation')
+
+    // Again: getWalletAddress retries while a tab loads, and another tab's check may have
+    // ended meanwhile.
+    if (await isTooEarly()) return falseReturn;
+
+    // A new wallet or a new activation needs its own answer. No await from here on, or two
+    // callers could both find nothing in progress.
+    const key = JSON.stringify([walletAddress, lastActivation])
+    if (inProgress?.key !== key) {
+        const check = requestCheck(showNotifications, walletAddress, lastActivation, cashbackUrl)
+            .finally(() => { if (inProgress?.check === check) inProgress = undefined })
+        inProgress = { key, check }
+    }
+
+    return inProgress.check
 }
 
 export default checkNotifications;

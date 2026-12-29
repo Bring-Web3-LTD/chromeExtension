@@ -1,7 +1,7 @@
 import styles from './styles.module.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouteLoaderData } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, MotionConfig } from 'framer-motion'
 import Offer from '../Offer/Offer'
 import OfferV2 from '../../templates/v2/OfferV2/OfferV2'
 import { useIsPopupV2, useIsWideWidget } from '../../hooks/useVariant'
@@ -192,7 +192,8 @@ const Widget = ({ closeFn }: Props) => {
     const out = mode === 'collapsingOut'
 
     return (
-        <>
+        // With reduced motion on, the widget and the popup only fade, without scaling
+        <MotionConfig reducedMotion="user">
             {showPopup && (
                 <motion.div
                     id="bring-widget-expanded"
@@ -278,7 +279,7 @@ const Widget = ({ closeFn }: Props) => {
                     </button>
                 </motion.div>
             )}
-        </>
+        </MotionConfig>
     )
 }
 

@@ -87,6 +87,65 @@ describe('checkNotifications, several at once', () => {
         expect(checkEvents).toHaveBeenCalledTimes(1)
     })
 
+    // Tab 1 is still looking up its wallet while tab 2's check finds a notification
+    const slowTabAfterNotification = async (beforeLookupEnds = () => { }) => {
+        vi.mocked(checkEvents).mockResolvedValue({ ...response, showNotification: true, expiration: 86400000 })
+        let endLookup: Function = () => { }
+        vi.mocked(getWalletAddress).mockImplementationOnce(() => new Promise(resolve => { endLookup = () => resolve('addr') }))
+        const slowTab = checkNotifications(true, 1)
+        await checkNotifications(true, 2)
+        beforeLookupEnds()
+        endLookup()
+        return slowTab
+    }
+
+    it('gives a slow tab the notification another tab got meanwhile, without a request', async () => {
+        expect(await slowTabAfterNotification()).toMatchObject({ showNotification: true, token: 't' })
+        expect(checkEvents).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not give a slow tab an expired notification', async () => {
+        const result = await slowTabAfterNotification(() => { store.notification.expiration = [0, 1] })
+        expect(result.showNotification).toBe(false)
+    })
+
+    it('gives a tab the notification while it is still being stored', async () => {
+        vi.mocked(checkEvents).mockResolvedValue({ ...response, showNotification: true, expiration: 86400000 })
+        let endLookup: Function = () => { }
+        vi.mocked(getWalletAddress).mockImplementationOnce(() => new Promise(resolve => { endLookup = () => resolve('addr') }))
+        const set = vi.mocked(storage.set).getMockImplementation()!
+        let endStore: Function = () => { }
+        vi.mocked(storage.set).mockImplementation((key, value) => key === 'notification'
+            ? new Promise(resolve => { endStore = () => resolve(set(key, value)) })
+            : set(key, value))
+        try {
+            const slowTab = checkNotifications(true, 1)
+            const firstTab = checkNotifications(true, 2)
+            await flush()
+            endLookup()
+            await flush()
+            endStore()
+            await firstTab
+            expect((await slowTab).showNotification).toBe(true)
+            expect(checkEvents).toHaveBeenCalledTimes(1)
+        } finally {
+            vi.mocked(storage.set).mockImplementation(set)
+        }
+    })
+
+    it('sends one request per wallet when the tabs report different wallets', async () => {
+        const finish = holdRequests()
+        const checks: Promise<unknown>[] = []
+        for (const wallet of ['A', 'B', 'A', 'B', 'A']) {
+            vi.mocked(getWalletAddress).mockResolvedValueOnce(wallet)
+            checks.push(checkNotifications(true, 1))
+            await flush()
+        }
+        finish.forEach(fn => fn())
+        await Promise.all(checks)
+        expect(vi.mocked(checkEvents).mock.calls.map(([params]) => params.walletAddress)).toEqual(['A', 'B'])
+    })
+
     it('sends a new request when the wallet or the activation changed meanwhile', async () => {
         const finish = holdRequests()
         store.walletAddress = 'A'

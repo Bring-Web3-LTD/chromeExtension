@@ -53,9 +53,10 @@ const requestCheck = async (showNotifications: boolean, walletAddress: WalletAdd
     return notification
 }
 
-// The check in progress. Tabs that load together all get here before the first response
-// stores the next allowed time, so they share one request.
-let inProgress: { key: string, check: ReturnType<typeof requestCheck> } | undefined
+// The checks in progress, by wallet and activation: a new one of either needs its own answer.
+// Tabs that load together all get here before the first response stores the next allowed
+// time, so they share one request.
+const inProgress = new Map<string, ReturnType<typeof requestCheck>>()
 
 const checkNotifications = async (showNotifications: boolean, tabId?: number, cashbackUrl?: string, checkAnyway: boolean = false) => {
     const isTooEarly = async () => !checkAnyway && isMsRangeActive(await storage.get('notificationCheck'))
@@ -66,20 +67,25 @@ const checkNotifications = async (showNotifications: boolean, tabId?: number, ca
 
     const lastActivation = await storage.get('lastActivation')
 
-    // Again: getWalletAddress retries while a tab loads, and another tab's check may have
-    // ended meanwhile.
-    if (await isTooEarly()) return falseReturn;
-
-    // A new wallet or a new activation needs its own answer. No await from here on, or two
-    // callers could both find nothing in progress.
     const key = JSON.stringify([walletAddress, lastActivation])
-    if (inProgress?.key !== key) {
-        const check = requestCheck(showNotifications, walletAddress, lastActivation, cashbackUrl)
-            .finally(() => { if (inProgress?.check === check) inProgress = undefined })
-        inProgress = { key, check }
+
+    // Again: getWalletAddress retries while a tab loads, and another tab's check may have
+    // ended meanwhile. This tab then shows what that check stored. A check in progress goes
+    // first, because it stores the next allowed time before the notification.
+    if (!inProgress.has(key) && await isTooEarly()) {
+        const notification = await storage.get('notification')
+        return isMsRangeActive(notification?.expiration) ? notification : falseReturn
     }
 
-    return inProgress.check
+    // No await between the get and the set, or two callers could both find nothing in progress.
+    let check = inProgress.get(key)
+    if (!check) {
+        check = requestCheck(showNotifications, walletAddress, lastActivation, cashbackUrl)
+            .finally(() => { inProgress.delete(key) })
+        inProgress.set(key, check)
+    }
+
+    return check
 }
 
 export default checkNotifications;

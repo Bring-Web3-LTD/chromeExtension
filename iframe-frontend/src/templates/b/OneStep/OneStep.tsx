@@ -115,14 +115,14 @@ const OneStep = () => {
             body.isDemo = true
         }
 
-        const { status, url: redirectUrl } = await activate(body)
+        const { status, url: redirectUrl, followups } = await activate(body)
 
         if (status !== 200) {
             setStatus('idle')
             return
         }
 
-        sendMessage({ action: ACTIONS.ACTIVATE, url, domain, time: parseTime(ACTIVATE_QUIET_TIME, version), redirectUrl, quietDomainType: 'kds', countryOfResidence: declarationCountry() })
+        sendMessage({ action: ACTIONS.ACTIVATE, url, domain, time: parseTime(ACTIVATE_QUIET_TIME, version), redirectUrl, quietDomainType: 'kds', followups, countryOfResidence: declarationCountry() })
         sendAnalyticsEvent('retailer_shop', {
             category: 'user_action',
             action: 'click',

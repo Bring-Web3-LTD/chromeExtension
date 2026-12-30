@@ -6,7 +6,7 @@ import getCashbackUrl from "./getCashbackUrl"
 import getUserId from "./getUserId"
 import { openExtensionCashbackPage } from "./openExtensionCashbackPage"
 import { getOptOut, setOptOut } from "./optOut"
-import { armFollowups } from "./followups"
+import { armFollowups, keepPurchase } from "./followups"
 import { updateCache } from "./updateCache"
 import { logger } from "../logger"
 import { DAY_MS } from "../constants"
@@ -26,20 +26,23 @@ const describeWindow = (time: number, key?: string): string =>
 const handleContentMessages = (ready: Promise<unknown>, cashbackPagePath: string | undefined, showNotifications: boolean) => {
     const handle = (request: any, sender: chrome.runtime.MessageSender, sendResponse: (response?: any) => void) => {
 
-        // token is pulled out so it never reaches the log; the rest is spread so a new
-        // message field shows up without touching this line.
-        const { action, token, ...rest } = request
+        // Pulled out so they never reach the log: tokens (a followup can carry one too) and the
+        // amounts of a purchase. The rest is spread so a new message field shows up without
+        // touching this line.
+        const { action, token, followups, captured, ...rest } = request
 
         const source = request.source || 'popup'
 
         logger.info(`[bg-msg] ${action} event received`)
-        logger.debug(`[bg-msg] ${action} payload`, { ...rest, source, tabId: sender.tab?.id, hasToken: !!token })
+        logger.debug(`[bg-msg] ${action} payload`, { ...rest, source, tabId: sender.tab?.id, hasToken: !!token, followups: followups?.length })
 
         // Generic followup trigger — followups can ride along with any interaction
         // point (activate | popup close | optout), so arm them at the listener level
         // rather than tying the trigger to a single action handler.
-        if (Array.isArray(request.followups) && request.followups.length) {
-            armFollowups(request.followups, sender.tab?.id).catch(() => { })
+        // Another extension's ACTIVATE lands here too, and its purchase is not ours to read.
+        if (Array.isArray(followups) && followups.length) {
+            const isOwn = request.extensionId === chrome.runtime.id
+            armFollowups(followups.filter(f => isOwn || !f?.capture), sender.tab?.id).catch(() => { })
         }
 
         switch (action) {
@@ -57,6 +60,13 @@ const handleContentMessages = (ready: Promise<unknown>, cashbackPagePath: string
                 if (extensionId === chrome.runtime.id) storeFirstCountry(request.countryOfResidence)
                 handleActivate(domain, extensionId, source, cashbackPagePath, showNotifications,type, isRegex, time, sender.tab?.id, iframeUrl, token, flowId)
                     .then(() => sendResponse());
+                return true;
+            }
+            case 'PURCHASE_AMOUNTS': {
+                // The page before payment (utils/contentScript/readPurchase)
+                keepPurchase(captured, request.url)
+                    .catch(error => logger.error('failed to keep the purchase amounts', { error }))
+                    .then(() => sendResponse())
                 return true;
             }
             case 'GET_OPT_OUT': {

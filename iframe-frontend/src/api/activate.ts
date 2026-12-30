@@ -36,6 +36,8 @@ interface ActivateResponse {
     generalTermsUrl?: string
     iframeUrl: string
     token: string
+    /** For the extension, passed on as they are with ACTIVATE */
+    followups?: any[]
 }
 
 const activate = async (body: ActivateProps): Promise<ActivateResponse> => {

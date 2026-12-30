@@ -1,5 +1,6 @@
 interface Message {
-    action: 'INJECT' | 'GET_WALLET_ADDRESS' | 'CLOSE_POPUP' | 'GET_PAGE_LINKS'
+    action: 'INJECT' | 'GET_WALLET_ADDRESS' | 'CLOSE_POPUP' | 'GET_PAGE_LINKS' | 'WATCH_PURCHASE' | 'READ_PURCHASE'
+    capturePage?: CapturePage
     domain?: string
     token?: string
     iframeUrl?: string

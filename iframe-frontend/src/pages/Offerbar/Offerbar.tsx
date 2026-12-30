@@ -94,7 +94,7 @@ const Offerbar = () => {
       version
     }
 
-    const { status, url: redirectUrl, iframeUrl, token } = await activate(body)
+    const { status, url: redirectUrl, iframeUrl, token, followups: activationFollowups } = await activate(body)
 
     if (status !== 200) {
       setStatus('idle')
@@ -117,7 +117,7 @@ const Offerbar = () => {
       platformName,
       quietDomainType: 'kds',
       isRegex: verifiedMatch?.isRegex || false,
-      followups,
+      followups: [...(followups ?? []), ...(activationFollowups ?? [])],
       countryOfResidence: declarationCountry()
     })
 

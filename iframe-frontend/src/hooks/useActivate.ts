@@ -92,7 +92,7 @@ export const useActivate = (isDemo = false) => {
             flowId,
             platformName,
             quietDomainType: 'kds',
-            followups,
+            followups: [...(followups ?? []), ...(response.followups ?? [])],
             countryOfResidence: declarationCountry()
         })
 

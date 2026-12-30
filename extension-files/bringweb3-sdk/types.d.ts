@@ -34,6 +34,29 @@ interface Followup {
     ctl: { type: 't' | 'f', scope: 'tab' | 'browser', regex: string, cnt: number }
     ttl: number      // duration in ms
     trigger: string  // regex (reverse-host compressed)
+    // Purchase capture only: the store pages to read before the followup fires
+    token?: string   // sent back as is when the followup fires
+    capture?: { checkoutPage?: CapturePage, confirmationPage: CapturePage }
+}
+
+// A store page to read, matched by `regex` like a followup's trigger. The rest are CSS selectors,
+// and the query parameter that holds the order number.
+interface CapturePage {
+    regex: string
+    selectors?: Partial<Record<'orderNumber' | 'subtotal' | 'shipping' | 'tax' | 'fees' | 'total', string>>
+    otherAmounts?: Record<string, string>
+    orderNumberParam?: string
+}
+
+interface CapturedPurchase {
+    orderNumber?: string
+    currency?: 'USD'
+    subtotal?: number
+    shipping?: number
+    tax?: number
+    fees?: number
+    total?: number
+    otherAmounts?: Record<string, number>
 }
 
 interface BringEvent {

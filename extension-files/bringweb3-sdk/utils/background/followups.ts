@@ -3,6 +3,7 @@ import validateDomain from "../api/validateDomain"
 import applyQuietDomainsUpdate from "./applyQuietDomainsUpdate"
 import parseUrl from "../parseUrl"
 import { searchRegexArray } from "./domainsListSearch"
+import sendMessage from "./sendMessage"
 import { logger } from "../logger"
 
 // Server-defined navigation watchers persisted across SW restarts. See WORKFLOW.md.
@@ -22,6 +23,9 @@ interface FollowupRecord extends Followup {
     expiresAt: number
     tabId: number | null  // null = browser-scope
     matches: MatchEntry[]
+    // Purchase capture: what the page before payment showed. Kept here, so it is deleted with the record.
+    checkoutPageSeen?: boolean
+    captured?: CapturedPurchase
     // Compiled once by the `followups` storage helper (see storage/helpers.ts).
     // Present on records read from storage; absent on freshly-armed records until
     // the next read. The raw `trigger`/`ctl.regex` strings stay the source of truth.
@@ -71,6 +75,17 @@ const isValid = (f: any): f is Followup =>
     && (f.ctl.scope === 'tab' || f.ctl.scope === 'browser')
     && typeof f.ctl.regex === 'string' && canCompile(f.ctl.regex)
     && typeof f.ctl.cnt === 'number' && f.ctl.cnt > 0
+    && (f.capture === undefined || isValidCapture(f))
+
+const isValidPage = (page: any): page is CapturePage => typeof page?.regex === 'string' && canCompile(page.regex)
+
+const isValidCapture = (f: any): boolean =>
+    f.ctl.type === 't' && typeof f.token === 'string'
+    && isValidPage(f.capture?.confirmationPage)
+    && (f.capture.checkoutPage === undefined || isValidPage(f.capture.checkoutPage))
+
+const matchesPage = async (page: CapturePage | undefined, url: string): Promise<boolean> =>
+    !!page && !!await matchTrigger(new RegExp(page.regex), url, 't')
 
 export const armFollowups = async (incoming: any, originatingTabId?: number) => {
     if (!Array.isArray(incoming)) return
@@ -92,17 +107,77 @@ export const armFollowups = async (incoming: any, originatingTabId?: number) => 
     if (!newRecords.length) return
 
     // Append — re-arming adds records, it does not replace. Multiple records of the
-    // same (id, tabId) are allowed to coexist.
+    // same (id, tabId) are allowed to coexist. Only a purchase capture is replaced: a purchase
+    // belongs to the last activation of the store.
+    const recaptured = new Map(newRecords.filter(r => r.capture).map(r => [r.id, r]))
     await serialize(async () => {
         const existing = await read()
-        await write(existing.concat(newRecords))
+        for (const old of existing) {
+            const next = recaptured.get(old.id)
+            // The page before payment may be open in another tab, already read: keep what it showed,
+            // unless its purchase is being sent now
+            if (!next || old.expiresAt <= now || sending.has(old.token)) continue
+            next.checkoutPageSeen = old.checkoutPageSeen
+            next.captured = old.captured
+        }
+        await write(existing.filter(r => !recaptured.has(r.id)).concat(newRecords))
     })
 
     logger.debug(`[followup] Armed navigation watchers`, { tabId: originatingTabId, count: newRecords.length, ids: newRecords.map(r => r.id) })
 }
 
+/** The page before payment showed new amounts. `url` is where the content script read them. */
+export const keepPurchase = async (captured: CapturedPurchase, url: string) => {
+    await serialize(async () => {
+        const records = await read()
+        let kept = false
+        for (const rec of records) {
+            if (rec.expiresAt <= Date.now() || !await matchesPage(rec.capture?.checkoutPage, url)) continue
+            // A page that is redrawn while the order is placed can lose its amounts for a moment:
+            // only a read that has them replaces the last one.
+            const isFull = captured.subtotal !== undefined || captured.total !== undefined
+            rec.captured = isFull ? captured : { ...rec.captured, ...captured }
+            rec.checkoutPageSeen = true
+            kept = true
+        }
+        if (kept) await write(records)
+    })
+}
+
+// Tokens of the purchases being read and sent now: a page that changes its URL while it loads
+// navigates twice, and would send the same purchase twice.
+const sending = new Set<string | undefined>()
+
+/** The payment is completed: reads the confirmation page and sends its amounts with the kept ones.
+ *  The record is deleted only once they arrived, so a refresh of the page can try again. */
+const firePurchase = async (rec: FollowupRecord, tabId: number, url: string) => {
+    const { confirmationPage } = rec.capture!
+    const answer = await sendMessage(tabId, { action: 'READ_PURCHASE', capturePage: confirmationPage }, 30, 0)
+    // The user may be on another page by now, or have closed the tab
+    const shown: CapturedPurchase = answer?.captured && await matchesPage(confirmationPage, answer.url) ? answer.captured : {}
+
+    const captured = { ...rec.captured, ...shown }
+    if (rec.captured?.otherAmounts && shown.otherAmounts) {
+        captured.otherAmounts = { ...rec.captured.otherAmounts, ...shown.otherAmounts }
+    }
+    if (captured.subtotal === undefined && captured.total === undefined) {
+        logger.info(`[followup] Purchase not sent — no subtotal and no total found`)
+        return
+    }
+    const response = await repost([{ ...rec, captured }], url)
+    // An old order can be opened before the purchase: without a visit to the page before payment,
+    // keep watching
+    if (response?.status === 200 && (rec.checkoutPageSeen || !rec.capture!.checkoutPage)) {
+        await removeRecords(r => r.token === rec.token)
+    }
+}
+
 export const processNavigation = async (tabId: number, url: string): Promise<any | null> => {
     if (!url) return null
+
+    // Purchase captures: the ones to read on this page before payment, and the ones to fire
+    let checkoutPage: CapturePage | undefined
+    const purchases: FollowupRecord[] = []
 
     // One `matches` array per record — disambiguate by `ctl.type` ('t' = single
     // trigger match; 'f' = accumulated matches) and by `matches.length`.
@@ -132,8 +207,23 @@ export const processNavigation = async (tabId: number, url: string): Promise<any
             rec.ctl.cnt -= 1
             logger.debug(`[followup] Watcher in scope — spent 1 budget`, { tabId, id: rec.id, type: rec.ctl.type, cntLeft: rec.ctl.cnt })
 
+            // An expired capture is dropped below, never fired: the purchase may not be from this activation
+            if (rec.capture && rec.expiresAt <= now) continue
+            if (await matchesPage(rec.capture?.checkoutPage, url)) {
+                rec.checkoutPageSeen = true
+                checkoutPage = rec.capture!.checkoutPage
+                continue
+            }
+
             const triggerMatch = await matchTrigger(rec.triggerRegex, url, rec.ctl.type)
             if (triggerMatch) {
+                if (rec.capture) {
+                    if (sending.has(rec.token)) continue
+                    logger.debug(`[followup] Purchase completed — reading the page`, { tabId, id: rec.id })
+                    sending.add(rec.token)
+                    purchases.push({ ...rec })
+                    continue
+                }
                 if (rec.ctl.type === 't') {
                     logger.debug(`[followup] Trigger matched (TOF) — firing and dropping watcher`, { tabId, id: rec.id })
                     fired.push({ ...rec, matches: [triggerMatch] })
@@ -163,15 +253,25 @@ export const processNavigation = async (tabId: number, url: string): Promise<any
         await write(records.filter(r => !dropped.has(r)))
     })
 
-    if (!fired.length) return null
+    // Reading a page takes seconds, so nothing waits for it
+    if (checkoutPage) sendMessage(tabId, { action: 'WATCH_PURCHASE', capturePage: checkoutPage }, 30, 0)
+    for (const rec of purchases) {
+        firePurchase(rec, tabId, url)
+            .catch(error => logger.error(`[followup] Purchase capture failed`, error))
+            .finally(() => sending.delete(rec.token))
+    }
 
+    return fired.length ? repost(fired, url, tabId) : null
+}
+
+const repost = async (fired: FollowupRecord[], url: string, tabId?: number): Promise<any | null> => {
     logger.info(`[followup] Followup(s) fired — reposting to server`)
     logger.debug(`[followup] Fired followups payload`, { tabId, url, count: fired.length })
 
     // All fires repost to /check/popup — the backend dispatches by id
     // (emits analytics for TnxAnalytics, returns a popup payload for others, …).
     try {
-        const wire = fired.map(({ tabId: _t, matches: _f, expiresAt: _e, triggerRegex: _tr, ctlRegex: _cr, ...rest }) => rest)
+        const wire = fired.map(({ tabId: _t, matches: _f, expiresAt: _e, triggerRegex: _tr, ctlRegex: _cr, capture: _c, ...rest }) => rest)
         const quietDomains = (await storage.get('quietDomains')) || []
         const response = await validateDomain({
             body: {
@@ -195,10 +295,13 @@ export const processNavigation = async (tabId: number, url: string): Promise<any
     }
 }
 
-export const cleanupTabFollowups = async (tabId: number) => {
-    await serialize(async () => {
-        const records = await read()
-        const remaining = records.filter(r => r.tabId !== tabId)
-        if (remaining.length !== records.length) await write(remaining)
-    })
-}
+const removeRecords = (shouldRemove: (record: FollowupRecord) => boolean) => serialize(async () => {
+    const records = await read()
+    const remaining = records.filter(r => !shouldRemove(r))
+    if (remaining.length !== records.length) await write(remaining)
+})
+
+export const cleanupTabFollowups = (tabId: number) => removeRecords(r => r.tabId === tabId)
+
+/** For a user who turned popups off: no navigation is processed, so nothing else deletes them. */
+export const cleanupExpiredFollowups = () => removeRecords(r => r.expiresAt <= Date.now())

@@ -5,7 +5,7 @@ import BrandBadge, { Brand } from '../../components/BrandBadge/BrandBadge.tsx'
 import styles from './styles.module.css'
 import goldBullion from '../../assets/gold-bullion.png'
 import bookingBadge from '../../assets/booking-badge-sm.svg'
-import nike from '../../assets/nike.png'
+import aliexpress from '../../assets/aliexpress.svg'
 import bestbuy from '../../assets/bestbuy.svg'
 import gap from '../../assets/gap.png'
 import levis from '../../assets/levis.svg'
@@ -17,7 +17,7 @@ import walmart from '../../assets/walmart.png'
 
 // Logo size and offset from the circle's centre, as in the design
 const BRANDS: Brand[] = [
-    { name: 'Nike', logo: nike, w: 26.686, h: 10.589, dx: 1.05, dy: 1.19 },
+    { name: 'AliExpress', logo: aliexpress },
     { name: 'Best Buy', logo: bestbuy, dx: 0.5, dy: 0.5 },
     { name: 'GAP', logo: gap, w: 19.855, h: 19.855, dx: 0.05, dy: 0.11 },
     { name: "Levi's", logo: levis, dx: 0.21, dy: 1.03 },

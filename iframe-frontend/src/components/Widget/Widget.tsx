@@ -1,34 +1,62 @@
 import styles from './styles.module.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouteLoaderData } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, MotionConfig } from 'framer-motion'
 import Offer from '../Offer/Offer'
 import OfferV2 from '../../templates/v2/OfferV2/OfferV2'
-import { useIsPopupV2 } from '../../hooks/useVariant'
+import { useIsPopupV2, useIsWideWidget } from '../../hooks/useVariant'
 import { sendMessage, ACTIONS } from '../../utils/sendMessage'
-import { getIframeStyle, prefersReducedMotion, slideInAnimation } from '../../utils/iframeStyles'
+import { getIframeStyle, prefersReducedMotion, slideInAnimation, type IframePage } from '../../utils/iframeStyles'
 import { widgetStorageKey, wasWidgetExpanded } from '../../utils/widgetSession'
 import { useAnalytics } from '../../hooks/useAnalytics'
 import { focusSurface } from '../../hooks/useFocusPanel'
 import { useEscape } from '../../hooks/useEscape'
 import tokenLabel from '../../utils/tokenLabel'
 
-// The badge icon per asset (public/icons/widget). An asset that isn't listed gets the default one.
+// The widget icon per asset (public/icons/widget). An asset that isn't listed gets the default one.
 const ASSET_ICONS: Record<string, string> = {
     PAXG: 'gold',
     XAUT0: 'gold',
     USDC: 'usdc',
 }
 
+// The collapsed widget has two looks (A/B test): the round badge, and a wide pill with an
+// "Activate cashback" button. This is all that differs between them. In the rest of the file
+// "badge" means either one.
+const BADGE = {
+    page: 'widget' as IframePage,
+    wrapClass: styles.wrap,
+    buttonClass: styles.badge,
+    textClass: styles.tag,
+    closeClass: styles.close,
+    text: 'Cashback',
+    // Names the asset, which the icon shows only visually, and contains the visible text, so
+    // voice control finds the button by it
+    label: (asset: string) => `Open ${asset} cashback offer`,
+    goldIcon: 'gold',
+    bounce: [0, 1.15, 0.95, 1],
+}
+const WIDE: typeof BADGE = {
+    page: 'widgetWide',
+    wrapClass: styles.wideWrap,
+    buttonClass: styles.wide,
+    textClass: styles.wideCta,
+    closeClass: styles.wideClose,
+    text: 'Activate cashback',
+    label: asset => `Activate cashback, open ${asset} offer`,
+    goldIcon: 'gold-wide',
+    bounce: [0, 1.05, 0.98, 1],
+}
+
 interface Props {
     closeFn: () => void
 }
 
-// collapsed     → idle badge (pulse)
+// collapsed     → idle badge
 // expanding     → badge zooms out first; the AB card then scales up in its place
 // expanded      → full AB, badge hidden
 // collapsingOut → AB card zooms back down toward the badge corner; badge still hidden
-// returning     → badge bounces back in, then the idle pulse resumes
+// returning     → badge bounces back in
 type Mode = 'collapsed' | 'expanding' | 'expanded' | 'collapsingOut' | 'returning'
 
 const Widget = ({ closeFn }: Props) => {
@@ -45,6 +73,10 @@ const Widget = ({ closeFn }: Props) => {
     } = useRouteLoaderData('root') as LoaderData
     // The expanded widget is the user's popup design, at that design's size
     const isPopupV2 = useIsPopupV2()
+    const look = useIsWideWidget() ? WIDE : BADGE
+    // The server puts the asset the user earns in their country first
+    const assetIcon = ASSET_ICONS[cryptoSymbols[0]] ?? 'default'
+    const icon = assetIcon === 'gold' ? look.goldIcon : assetIcon
 
     // No need to also key by retailer: the browser already stores this iframe's data
     // per top-level site (and per tab).
@@ -72,7 +104,7 @@ const Widget = ({ closeFn }: Props) => {
 
     // Size the host iframe for the current surface.
     useEffect(() => {
-        const page = !popupSized ? 'widget' : isPopupV2 ? 'widgetExpandedV2' : 'widgetExpanded'
+        const page = !popupSized ? look.page : isPopupV2 ? 'widgetExpandedV2' : 'widgetExpanded'
         const style = getIframeStyle(page, platformName, version, themeIframeStyle, zIndex)
         // The popup drop-shadow (theme `popupShadow` → iframe `boxShadow`) is shown ONLY
         // when fully expanded. During the grow/shrink the iframe is already full AB size,
@@ -93,7 +125,7 @@ const Widget = ({ closeFn }: Props) => {
         if (mode === 'expanded' && mountedExpanded.current) target.animation = prefersReducedMotion() ? 'none' : slideInAnimation
         else if (mode !== 'expanded') mountedExpanded.current = false
         sendMessage({ action: ACTIONS.OPEN, style })
-    }, [mode, popupSized, isPopupV2, platformName, version, themeIframeStyle, zIndex])
+    }, [mode, popupSized, isPopupV2, look.page, platformName, version, themeIframeStyle, zIndex])
 
     // The iframe body defaults to the opaque popup background. Keep it opaque ONLY while
     // fully expanded - during the expand/collapse animations the body is transparent and the
@@ -160,7 +192,8 @@ const Widget = ({ closeFn }: Props) => {
     const out = mode === 'collapsingOut'
 
     return (
-        <>
+        // With reduced motion on, the widget and the popup only fade, without scaling
+        <MotionConfig reducedMotion="user">
             {showPopup && (
                 <motion.div
                     id="bring-widget-expanded"
@@ -197,14 +230,14 @@ const Widget = ({ closeFn }: Props) => {
                 // return, so the X moves as one piece with the widget.
                 <motion.div
                     id="bring-widget-collapsed"
-                    className={styles.wrap}
+                    className={look.wrapClass}
                     // Mounting mid-collapse (returning) starts the bounce from 0; the first
                     // mount while collapsed renders in place with no animation.
                     initial={mode === 'returning' ? { scale: 0, opacity: 0 } : false}
                     animate={mode === 'expanding'
                         ? { scale: 0, opacity: 0 }
                         : mode === 'returning'
-                            ? { scale: [0, 1.15, 0.95, 1], opacity: [0, 1, 1, 1] }
+                            ? { scale: look.bounce, opacity: [0, 1, 1, 1] }
                             : { scale: 1, opacity: 1 }}
                     transition={mode === 'expanding'
                         ? { duration: 0.35, ease: 'easeIn' }
@@ -218,26 +251,19 @@ const Widget = ({ closeFn }: Props) => {
                     <button
                         id="bring-widget-badge"
                         type="button"
-                        // Idle pulse only while collapsed (CSS @keyframes) - it lives on the
-                        // button so it can't fight framer's transform on the wrap.
-                        className={`${styles.badge}${mode === 'collapsed' ? ` ${styles.pulse}` : ''}`}
-                        // Names the asset, which the icon shows only visually
-                        aria-label={`Open ${tokenLabel({ cryptoSymbols, cryptoTokens })} cashback offer`}
+                        className={look.buttonClass}
+                        aria-label={look.label(tokenLabel({ cryptoSymbols, cryptoTokens }))}
                         onClick={expand}
                     >
                         <span className={styles.icon}>
-                            {/* The server puts the asset the user earns in their country first */}
-                            <img
-                                src={`${import.meta.env.BASE_URL}icons/widget/${ASSET_ICONS[cryptoSymbols[0]] ?? 'default'}.svg`}
-                                alt=""
-                            />
+                            <img src={`${import.meta.env.BASE_URL}icons/widget/${icon}.svg`} alt="" />
                         </span>
-                        <span className={styles.tag}>Cashback</span>
+                        <span className={look.textClass}>{look.text}</span>
                     </button>
                     <button
                         id="bring-widget-close"
                         type="button"
-                        className={styles.close}
+                        className={look.closeClass}
                         aria-label="Dismiss"
                         // Stays mounted through the transitions so it scales with the badge,
                         // but is only actionable once fully collapsed (guarded in dismissBadge).
@@ -253,7 +279,7 @@ const Widget = ({ closeFn }: Props) => {
                     </button>
                 </motion.div>
             )}
-        </>
+        </MotionConfig>
     )
 }
 

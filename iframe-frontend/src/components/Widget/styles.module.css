@@ -25,31 +25,28 @@
     /* The same on every platform: the asset icons are drawn for this background. */
     background: #02050A;
     cursor: pointer;
-    /* The idle pulse (below) scales/fades from the centre. */
-    transform-origin: center center;
 }
 
-/* Drawn inside the circle: the browser's dark ring is lost against it, and outside it the
-   merchant page can be any color and the iframe's clipPath leaves only 3px. */
-.badge:focus-visible {
+.badge:hover,
+.badge:hover .tag {
+    background: #282B30;
+}
+
+.badge:active,
+.badge:active .tag {
+    background: #12151A;
+}
+
+.badge:active .icon {
+    filter: brightness(0.86);
+}
+
+/* Drawn inside the widget: the browser's dark ring is lost against it, and outside it the
+   merchant page can be any color and the iframe's clipPath leaves the badge only 1px. */
+.badge:focus-visible,
+.wide:focus-visible {
     outline: 2px solid #FFFFFF;
     outline-offset: -4px;
-}
-
-/* Idle "breathing" pulse — applied only while collapsed (class toggled in Widget.tsx).
-   A CSS animation runs independently of React, unlike a framer-motion keyframe loop whose
-   inline array is recreated on every render and can re-arm/freeze the loop (looked static). */
-.pulse {
-    animation: badgePulse 1.6s ease-in-out infinite;
-}
-
-@keyframes badgePulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.07); opacity: 0.88; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pulse { animation: none; }
 }
 
 /* Bottom-aligned: the gold icon is taller than the 36px slot, its sparkles stick out above it. */
@@ -115,9 +112,12 @@
 /* HOVER / PRESSED: triggered only on the close circle itself (not the badge).
    Ring and X stay at full opacity; the circle's dark fill lightens instead.
    Universal across platforms. */
-.close:hover,
+.close:hover {
+    background: #66686E;
+}
+
 .close:active {
-    background: #353E4D;
+    background: #282B30;
 }
 
 /* Keyboard focus swaps the colors: the iframe's clipPath leaves no room for a ring around
@@ -129,6 +129,85 @@
 
 .close:focus-visible .closeIcon {
     background-color: var(--widget-badge-close-bg, #000000);
+}
+
+/* The wide version of the collapsed widget (A/B test). It zooms from the popup's corner. */
+.wideWrap {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 252px;
+    height: 56px;
+    z-index: 1;
+    transform-origin: top right;
+}
+
+.wide {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0 14px;
+    border: none;
+    border-radius: 28px;
+    background: #02050A;
+    /* The iframe's clipPath leaves room for exactly this shadow (widgetWideStyle in iframeStyles.ts). */
+    box-shadow: 0 4px 12px #00000040;
+    cursor: pointer;
+}
+
+/* Looks like a button, but the whole widget is the button. */
+.wideCta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 148px;
+    height: 36px;
+    border-radius: 18px;
+    background: #FFEF46;
+    color: #1F2018;
+    font: 700 13px/16px Inter, sans-serif;
+    white-space: nowrap;
+}
+
+.wide:hover .wideCta {
+    background: #FFF589;
+}
+
+.wide:active .wideCta {
+    background: #DBCE3C;
+}
+
+.wideClose {
+    position: absolute;
+    top: 16px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    /* The visible circle is 20px, inside a 24px click target. */
+    padding: 2px;
+    border: none;
+    border-radius: 50%;
+    background: #F5F8FF3D content-box;
+    cursor: pointer;
+}
+
+.wideClose:hover {
+    background-color: #F5F8FF66;
+}
+
+.wideClose:active {
+    background-color: #F5F8FF24;
+}
+
+.wideClose:focus-visible {
+    outline: 2px solid #FFFFFF;
 }
 
 /* The expanded AB card. It carries the popup background itself (rather than relying on

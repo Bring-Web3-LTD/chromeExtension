@@ -8,6 +8,7 @@ import { contentScriptCleanup } from "./utils/contentScript/cleanupManager.js";
 import { IFRAME_ID_PREFIX } from "./utils/constants.js";
 import { initOnboardingContentScript, OnboardingConfiguration } from "./utils/contentScript/onboarding.js";
 import { COUNTRY_ACTIONS, relayCountryOfResidence } from "./utils/contentScript/countryOfResidence.js";
+import { readOnce, watchPurchase } from "./utils/contentScript/readPurchase.js";
 import { logger } from "./utils/logger.js";
 
 let iframeEl: IFrame = null
@@ -218,8 +219,12 @@ const bringInitContentScript = async ({
                 platformName,
                 // The country the portal showed; the background stores it on the first Activate.
                 // Only from the portal's own window: PORTAL_ACTIVATE itself has no such check,
-                // and a page framing the portal must not be able to plant a country.
-                ...(e.source === window && e.origin === window.location.origin && { countryOfResidence: e.data.countryOfResidence })
+                // and a page framing the portal must not be able to plant a country, or a followup
+                // that chooses what is read on a store's page.
+                ...(e.source === window && e.origin === window.location.origin && {
+                    countryOfResidence: e.data.countryOfResidence,
+                    followups: e.data.followups
+                })
             })
         })
         return
@@ -268,6 +273,16 @@ const bringInitContentScript = async ({
                     logger.error(`[content] Page-links scrape failed`, error);
                     sendResponse({ status: 'failed', links: [] });
                 }
+                return true
+            case 'WATCH_PURCHASE':
+                if (isSubframe()) return false;
+                watchPurchase(request.capturePage, captured =>
+                    chrome.runtime.sendMessage({ action: 'PURCHASE_AMOUNTS', from: 'bringweb3', captured, url: location.href }))
+                sendResponse({ status: 'success' })
+                return true
+            case 'READ_PURCHASE':
+                if (isSubframe()) return false;
+                readOnce(request.capturePage).then(captured => sendResponse({ status: 'success', captured, url: location.href }))
                 return true
             case 'CLOSE_POPUP':
                 if (iframeEl && iframePath === request.path && getDomain(location.href) === getDomain(request.domain)) {

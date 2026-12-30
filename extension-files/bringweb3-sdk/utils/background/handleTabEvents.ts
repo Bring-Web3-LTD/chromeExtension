@@ -9,7 +9,7 @@ import storage from "../storage/storage";
 import handleActivate from "./activate";
 import addQuietDomain from "./addQuietDomain";
 import applyQuietDomainsUpdate from "./applyQuietDomainsUpdate";
-import { armFollowups, cleanupTabFollowups, processNavigation } from "./followups";
+import { armFollowups, cleanupExpiredFollowups, cleanupTabFollowups, processNavigation } from "./followups";
 import getQuietDomain from "./getQuietDomain";
 import getRelevantDomain from "./getRelevantDomain";
 import getUserId from "./getUserId";
@@ -421,6 +421,7 @@ const handleTabEvents = (ready: Promise<unknown>, cashbackPagePath: string | und
         const isPopupEnabled = await storage.get('popupEnabled');
         if (!isPopupEnabled) {
             logger.info(`[popup-check] No popup — popups disabled in extension settings`, { tabId, url });
+            cleanupExpiredFollowups().catch(() => { });
             return;
         }
 

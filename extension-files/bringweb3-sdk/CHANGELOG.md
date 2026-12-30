@@ -1,5 +1,16 @@
 # @bringweb3/chrome-extension-kit
 
+## 1.12.0
+
+### Minor Changes
+
+- c254a68: Report a `stand_down` event when the popup is held back on a site because the user arrived through another affiliate: the site's domain (retailer or not, never the full URL), the affiliate parameter or redirect domain that triggered it, and the length of the stand-down. Once per site per stand-down, and not for a user who opted out. Nothing to set in the extension.
+
+### Patch Changes
+
+- e83a139: Send one notification check instead of one per tab when many tabs load at the same time, such as when the browser restores a session, or when every frame reports the same new wallet address. A new wallet address or a new activation still gets its own check. Nothing to change in the extension.
+- e74d13f: Deprecate `apiEndpoint: 'sandbox'`: Bring's sandbox environment is shut down. The value is still accepted, with a console warning. Set `apiEndpoint: 'prod'`: the value does not change where requests go, so nothing else changes.
+
 ## 1.11.0
 
 ### Minor Changes

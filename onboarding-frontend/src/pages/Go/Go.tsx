@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import NotFound from '../NotFound.tsx'
 import OpenOnDesktop from '../../components/OpenOnDesktop/OpenOnDesktop.tsx'
-import { API_ENDPOINT, API_KEY, ONBOARDING_KEY, REDIRECT_HOSTS } from '../../config.ts'
+import { API_ENDPOINT, API_KEY, BROWSER_ID_KEY, ONBOARDING_KEY, REDIRECT_HOSTS } from '../../config.ts'
 
 // `/go/<campaignId>?cid=<click id>`: the link a publisher gets for an extension (CAB)
 // campaign. No UI. Bring's API checks the campaign is active, records the click and
@@ -17,6 +17,7 @@ import { API_ENDPOINT, API_KEY, ONBOARDING_KEY, REDIRECT_HOSTS } from '../../con
 // country goes to the store: the country check comes after onboarding (portal, popups).
 // Phones and tablets get the "open on desktop" screen instead of the store.
 const CAMPAIGN_ID_RE = /^[0-9A-Za-z]{5}$/
+const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 // Phones and tablets can't install Chrome extensions.
 const isMobileDevice = () => {
@@ -38,11 +39,27 @@ const storeUrl = (value: unknown) => {
     }
 }
 
+// The random id of this browser, created on its first campaign click. Undefined when storage is
+// blocked: the click is then sent without it.
+const getBrowserId = () => {
+    try {
+        const saved = localStorage.getItem(BROWSER_ID_KEY)
+        if (saved && UUID_RE.test(saved)) return saved
+        const created = crypto.randomUUID()
+        localStorage.setItem(BROWSER_ID_KEY, created)
+        return created
+    } catch {
+        return undefined
+    }
+}
+
 const resolveStoreUrl = async (campaignId: string, clickId: string | null, signal: AbortSignal) => {
+    // Only for a click that can lead to an install: phones and tablets never do
+    const browserId = clickId && !isMobileDevice() ? getBrowserId() : undefined
     const res = await fetch(`${API_ENDPOINT}/auth/campaign-link/resolve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
-        body: JSON.stringify({ campaignId, ...(clickId && { clickId }) }),
+        body: JSON.stringify({ campaignId, ...(clickId && { clickId }), ...(browserId && { browserId }) }),
         signal,
     })
     if (!res.ok) throw new Error(`campaign resolve failed: ${res.status}`)

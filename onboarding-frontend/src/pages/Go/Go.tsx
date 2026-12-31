@@ -39,15 +39,22 @@ const storeUrl = (value: unknown) => {
     }
 }
 
+const readOrCreateBrowserId = () => {
+    const saved = localStorage.getItem(BROWSER_ID_KEY)
+    if (saved && UUID_RE.test(saved)) return saved
+    const created = crypto.randomUUID()
+    localStorage.setItem(BROWSER_ID_KEY, created)
+    return created
+}
+
 // The random id of this browser, created on its first campaign click. Undefined when storage is
 // blocked: the click is then sent without it.
-const getBrowserId = () => {
+const getBrowserId = async () => {
     try {
-        const saved = localStorage.getItem(BROWSER_ID_KEY)
-        if (saved && UUID_RE.test(saved)) return saved
-        const created = crypto.randomUUID()
-        localStorage.setItem(BROWSER_ID_KEY, created)
-        return created
+        // One tab at a time, so two links opened together don't create two ids
+        return navigator.locks
+            ? await navigator.locks.request(BROWSER_ID_KEY, readOrCreateBrowserId)
+            : readOrCreateBrowserId()
     } catch {
         return undefined
     }
@@ -55,7 +62,7 @@ const getBrowserId = () => {
 
 const resolveStoreUrl = async (campaignId: string, clickId: string | null, signal: AbortSignal) => {
     // Only for a click that can lead to an install: phones and tablets never do
-    const browserId = clickId && !isMobileDevice() ? getBrowserId() : undefined
+    const browserId = clickId && !isMobileDevice() ? await getBrowserId() : undefined
     const res = await fetch(`${API_ENDPOINT}/auth/campaign-link/resolve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },

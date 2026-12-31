@@ -15,6 +15,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Oval } from 'react-loader-spinner'
 import CollaborationLogos from '../CollaborationLogos/CollaborationLogos'
 import parseOfferText from '../../utils/parseOfferText'
+import BonusBanner from '../BonusBanner/BonusBanner'
 import OfferTerms from '../OfferTerms/OfferTerms'
 
 const FAILED_TEXT = 'Failed to activate this deal, Sorry'
@@ -44,7 +45,8 @@ const Offer = ({ closeFn, onCollapse }: Props) => {
         offerText,
         bringTou,
         platformType,
-        surface
+        surface,
+        firstPurchaseBonusUsd
     } = useRouteLoaderData('root') as LoaderData
     // A rewards platform inside an extension (CAB) has no wallet to connect: no Connect / Switch wallet
     const isRewardsExtension = platformType === 'rewards' && surface === 'extension'
@@ -149,7 +151,7 @@ const Offer = ({ closeFn, onCollapse }: Props) => {
                                     </div> : null
                                 }
                             </div>
-                            <div id="offer-details" className={styles.details}>
+                            <div id="offer-details" className={`${styles.details} ${firstPurchaseBonusUsd ? styles.details_bonus : ''}`}>
                                 {isFailed ?
                                     // Inline: a failure may be a lost connection, when an icon file would not load
                                     <svg
@@ -173,6 +175,7 @@ const Offer = ({ closeFn, onCollapse }: Props) => {
                                 <div id="offer-details-text" className={`${styles.details_txt} ${isFailed ? styles.failed_txt : ''}`} role="heading" aria-level={1}>
                                     {isFailed ? FAILED_TEXT : parseOfferText(offerText)}
                                 </div>
+                                <BonusBanner />
                             </div>
                             <div id="offer-action-container" className={styles.action_container}>
                                 <button

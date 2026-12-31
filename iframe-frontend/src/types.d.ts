@@ -95,6 +95,8 @@ declare global {
         assetChoices?: AssetChoice[]
         /** The onboarding campaign's asset, which wins wherever it is allowed */
         campaignSymbol?: string | null
+        /** The first purchase bonus this user can still get, in USD. Absent when there is none. */
+        firstPurchaseBonusUsd?: number
     }
 
     interface AssetChoice {

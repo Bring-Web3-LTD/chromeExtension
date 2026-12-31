@@ -42,6 +42,7 @@ const Widget = ({ closeFn }: Props) => {
         zIndex,
         cryptoSymbols,
         cryptoTokens,
+        firstPurchaseBonusUsd,
     } = useRouteLoaderData('root') as LoaderData
     // The expanded widget is the user's popup design, at that design's size
     const isPopupV2 = useIsPopupV2()
@@ -73,7 +74,7 @@ const Widget = ({ closeFn }: Props) => {
     // Size the host iframe for the current surface.
     useEffect(() => {
         const page = !popupSized ? 'widget' : isPopupV2 ? 'widgetExpandedV2' : 'widgetExpanded'
-        const style = getIframeStyle(page, platformName, version, themeIframeStyle, zIndex)
+        const style = getIframeStyle(page, platformName, version, themeIframeStyle, zIndex, !!firstPurchaseBonusUsd)
         // The popup drop-shadow (theme `popupShadow` → iframe `boxShadow`) is shown ONLY
         // when fully expanded. During the grow/shrink the iframe is already full AB size,
         // so its shadow would hang AB-sized around the scaling card and only vanish when
@@ -93,7 +94,7 @@ const Widget = ({ closeFn }: Props) => {
         if (mode === 'expanded' && mountedExpanded.current) target.animation = prefersReducedMotion() ? 'none' : slideInAnimation
         else if (mode !== 'expanded') mountedExpanded.current = false
         sendMessage({ action: ACTIONS.OPEN, style })
-    }, [mode, popupSized, isPopupV2, platformName, version, themeIframeStyle, zIndex])
+    }, [mode, popupSized, isPopupV2, platformName, version, themeIframeStyle, zIndex, firstPurchaseBonusUsd])
 
     // The iframe body defaults to the opaque popup background. Keep it opaque ONLY while
     // fully expanded - during the expand/collapse animations the body is transparent and the

@@ -1,0 +1,79 @@
+.banner {
+    flex: none;
+    box-sizing: border-box;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    text-align: center;
+    user-select: none;
+}
+
+.icon {
+    flex: none;
+}
+
+.amount {
+    margin: 0 2px;
+    color: #ffc800;
+    font-weight: 700;
+}
+
+/* The current popup */
+.v1 {
+    width: 400px;
+    min-height: 46px;
+    gap: 13px;
+    padding: 0 8px;
+    background: #21254c;
+    border: 1px solid #4b57a7;
+    border-radius: 8px;
+    color: #ffc800;
+    font-size: 15px;
+    line-height: 28px;
+}
+
+.v1 .icon {
+    width: 26px;
+    height: 26px;
+}
+
+.v1 .amount {
+    font-size: 23px;
+}
+
+.v1.long {
+    gap: 8px;
+}
+
+/* The v2 popup */
+.v2 {
+    width: 286px;
+    min-height: 40px;
+    gap: 8px;
+    padding: 0 4px;
+    background: linear-gradient(90deg, #21254c 0%, #404a8d 42%, #4b57a7 100%);
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 11px;
+    line-height: 20px;
+}
+
+.v2 .icon {
+    width: 22px;
+    height: 22px;
+}
+
+.v2 .amount {
+    margin: 0 1px;
+    font-size: 18px;
+}
+
+.v2.long {
+    gap: 4px;
+}
+
+.v2.long .amount {
+    font-size: 16px;
+}

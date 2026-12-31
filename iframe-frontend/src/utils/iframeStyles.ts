@@ -216,6 +216,14 @@ const styleMap: Record<IframePage, Styles> = {
     widgetExpandedV2: widgetExpandedV2Style,
 }
 
+// What the first purchase bonus line adds to the height of the surfaces that show it
+const BONUS_HEIGHT: Partial<Record<IframePage, number>> = {
+    popup: 53,
+    widgetExpanded: 53,
+    popupV2: 38,
+    widgetExpandedV2: 38,
+}
+
 /**
  * Returns the merged iframe style for a given page type and platform.
  * Combines the hardcoded base style with any theme-provided overrides.
@@ -226,6 +234,7 @@ export const getIframeStyle = (
     version: string,
     themeIframeStyle?: Record<string, string>,
     zIndex?: number,
+    hasBonus = false,
 ): { [key: string]: { [key: string]: string } } | { [key: string]: string } => {
     const styles = styleMap[page]
     const baseIframeStyle = styles[platformName.toLowerCase()] || styles['default']
@@ -240,6 +249,9 @@ export const getIframeStyle = (
     // boxShadow / restores the slide-in per mode), which must never leak back into the
     // shared style-map singletons above.
     const iframe: Record<string, string> = { ...baseIframeStyle.iframe, ...iframeStyleOverrides }
+    // Added to the final height, which the theme may have set
+    const bonusHeight = hasBonus ? BONUS_HEIGHT[page] : undefined
+    if (bonusHeight && iframe.height) iframe.height = `${parseFloat(iframe.height) + bonusHeight}px`
     // The surface appears in place for a user who asked their system for less motion
     if (iframe.animation && prefersReducedMotion()) iframe.animation = 'none'
 

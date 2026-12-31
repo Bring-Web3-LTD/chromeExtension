@@ -93,6 +93,11 @@
     user-select: none;
 }
 
+/* Room for the bonus line */
+.details_bonus {
+    height: calc(266px - 32px);
+}
+
 .top_container {
     display: flex;
     align-self: flex-start;

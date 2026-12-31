@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouteLoaderData } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Oval } from 'react-loader-spinner'
+import BonusBanner from '../../../components/BonusBanner/BonusBanner'
 import CloseBtn from '../../../components/CloseBtn/CloseBtn'
 import PlatformLogo from '../../../components/PlatformLogo/PlatformLogo'
 import { useAnalytics } from '../../../hooks/useAnalytics'
@@ -81,7 +82,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
     const { sendAnalyticsEvent } = useAnalytics()
     const {
         platformName, displayPlatformName, cryptoSymbols, cryptoTokens, offerText, bringTou,
-        countryOfResidence, assetChoices, campaignSymbol,
+        countryOfResidence, assetChoices, campaignSymbol, firstPurchaseBonusUsd,
     } = useRouteLoaderData('root') as LoaderData
     const reduceMotion = useReducedMotion()
     const runActivation = useActivate()
@@ -192,7 +193,7 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
     )
 
     return (
-        <div id="offer-v2" className={styles.popup}>
+        <div id="offer-v2" className={`${styles.popup} ${firstPurchaseBonusUsd ? styles.with_bonus : ''}`}>
             <CloseBtn className={styles.close} withTime={!isOpted && view !== 'terms'} overrideClose={onCollapse} />
             {/* Outside AnimatePresence: a live region that mounts with its message is missed. */}
             <div className="sr-only" role="status">
@@ -223,29 +224,32 @@ const OfferV2 = ({ closeFn, onCollapse }: Props) => {
                                     <Headline id={HEADLINE_ID} text={status === 'failed' ? FAILED_HEADLINE : headline} />
                                 </div>
                                 <div id="offer-v2-info" className={styles.info}>
-                                    <div className={styles.logos}>
-                                        <RetailerLogo />
-                                        <span className={styles.plus} aria-hidden="true">+</span>
-                                        <span
-                                            id="offer-v2-platform-logo"
-                                            className={`${styles.logo} ${styles.logo_mark}`}
-                                            role="img"
-                                            aria-label={displayPlatformName || platformName}
-                                        >
-                                            {/* The mark alone: this design puts it on its own white disc */}
-                                            <PlatformLogo platformName={platformName} size="sm" />
-                                        </span>
-                                    </div>
-                                    <div className={styles.asset}>
-                                        <div id="offer-v2-asset-label" className={styles.asset_label}>Receive cashback in</div>
-                                        <div className={styles.asset_field} role="group" aria-labelledby="offer-v2-asset-label">
-                                            <span id="offer-v2-asset-name" className={styles.asset_name}>{assetName}</span>
-                                            {assetName !== symbol ?
-                                                <span id="offer-v2-asset-ticker" className={styles.asset_ticker}>{symbol}</span>
-                                                : null
-                                            }
+                                    <div className={styles.info_row}>
+                                        <div className={styles.logos}>
+                                            <RetailerLogo />
+                                            <span className={styles.plus} aria-hidden="true">+</span>
+                                            <span
+                                                id="offer-v2-platform-logo"
+                                                className={`${styles.logo} ${styles.logo_mark}`}
+                                                role="img"
+                                                aria-label={displayPlatformName || platformName}
+                                            >
+                                                {/* The mark alone: this design puts it on its own white disc */}
+                                                <PlatformLogo platformName={platformName} size="sm" />
+                                            </span>
+                                        </div>
+                                        <div className={styles.asset}>
+                                            <div id="offer-v2-asset-label" className={styles.asset_label}>Receive cashback in</div>
+                                            <div className={styles.asset_field} role="group" aria-labelledby="offer-v2-asset-label">
+                                                <span id="offer-v2-asset-name" className={styles.asset_name}>{assetName}</span>
+                                                {assetName !== symbol ?
+                                                    <span id="offer-v2-asset-ticker" className={styles.asset_ticker}>{symbol}</span>
+                                                    : null
+                                                }
+                                            </div>
                                         </div>
                                     </div>
+                                    {unavailable ? null : <BonusBanner design="v2" />}
                                 </div>
                             </div>
                             <div className={styles.footer}>

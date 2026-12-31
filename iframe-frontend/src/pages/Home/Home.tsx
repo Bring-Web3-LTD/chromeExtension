@@ -13,7 +13,7 @@ import parseTime from '../../utils/parseTime'
 const THIRTY_MIN_MS = 30 * 60 * 1000
 
 const Home = () => {
-  const { version, platformName, domain, iframeStyle: themeIframeStyle, zIndex, isWidgetEnabled } = useRouteLoaderData('root') as LoaderData
+  const { version, platformName, domain, iframeStyle: themeIframeStyle, zIndex, isWidgetEnabled, firstPurchaseBonusUsd } = useRouteLoaderData('root') as LoaderData
   const variant = useVariant('argent-onestep-v1')
   const isPopupV2 = useIsPopupV2()
 
@@ -23,7 +23,7 @@ const Home = () => {
 
   useEffect(() => {
     if (showWidget) return
-    sendMessage({ action: ACTIONS.OPEN, style: getIframeStyle(isPopupV2 ? 'popupV2' : 'popup', platformName, version, themeIframeStyle, zIndex) })
+    sendMessage({ action: ACTIONS.OPEN, style: getIframeStyle(isPopupV2 ? 'popupV2' : 'popup', platformName, version, themeIframeStyle, zIndex, !!firstPurchaseBonusUsd) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
